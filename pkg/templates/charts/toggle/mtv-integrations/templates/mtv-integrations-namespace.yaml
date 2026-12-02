@@ -1,0 +1,8 @@
+
+# Source: mtv-integrations/templates/mtv-integrations-hub-namespace.yaml
+apiVersion: v1
+kind: Namespace
+metadata:
+  labels:
+    app.kubernetes.io/name: mtv-integrations
+  name: mtv-integrations
