@@ -15,6 +15,15 @@ components:
           - "pullSecretOverride"
         skipRBACOverrides: true
         escape-template-variables: []
+        # The upstream chart renders its own ManagedClusterSetBinding(global)
+        # and Placement(dynamic-scoring-placement) in the default
+        # open-cluster-management namespace. Those conflict with resources
+        # the hub's cluster-manager/backplane-operator already manages there,
+        # so instead repoint the ClusterManagementAddOn's installStrategy at
+        # the externally managed `global` Placement in the
+        # open-cluster-management-global-set namespace, and drop the now
+        # unreferenced chart-owned templates.
+        useGlobalSetPlacement: true
   - repo_name: "mtv-integrations"
     github_ref: "https://github.com/stolostron/mtv-integrations.git"
     branch: "release-5.1"

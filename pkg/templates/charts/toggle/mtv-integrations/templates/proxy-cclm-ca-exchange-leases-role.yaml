@@ -1,0 +1,16 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  labels:
+    app.kubernetes.io/name: mtv-integrations
+  name: proxy-cclm-ca-exchange-leases
+  namespace: '{{ default "mtv-integrations" .Values.global.namespace }}'
+rules:
+- apiGroups:
+  - coordination.k8s.io
+  resources:
+  - leases
+  verbs:
+  - get
+  - create
+  - update
