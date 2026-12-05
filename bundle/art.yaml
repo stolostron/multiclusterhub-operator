@@ -8,31 +8,31 @@ external-images:
 # Updated OpenShift stream from 4.20 to 4.22 for ACM 2.17.5.
 - name: configmap_reloader
   search: "image-registry.openshift-image-registry.svc:5000/open-cluster-management/configmap_reloader:latest"
-  replace: "registry.redhat.io/openshift4/ose-configmap-reloader-rhel9:v4.22.0-202611031655.p2.gef42823.assembly.stream.el9"
+  replace: "registry.redhat.io/openshift4/ose-configmap-reloader-rhel9:v4.22.0-202611210521.p2.gef42823.assembly.stream.el9"
 # Updated from RHEL 9.7 to 9.9 for ACM 2.17.5.
 - name: ubi_minimal
   search: "image-registry.openshift-image-registry.svc:5000/open-cluster-management/ubi_minimal:latest"
-  replace: "registry.redhat.io/ubi9/ubi-minimal:9.9-1794467051"
+  replace: "registry.redhat.io/ubi9/ubi-minimal:9.9-1796160797"
 # Updated OpenShift stream from 4.18 to 4.22 for ACM 2.17.5.
 - name: origin_cli
   search: "image-registry.openshift-image-registry.svc:5000/open-cluster-management/origin_cli:latest"
-  replace: "registry.redhat.io/openshift4/ose-cli-rhel9:v4.22.0-202611031655.p2.ga726d94.assembly.stream.el9"
+  replace: "registry.redhat.io/openshift4/ose-cli-rhel9:v4.22.0-202611210521.p2.g682969f.assembly.stream.el9"
 # Updated from RHEL 9.7 to 9.9 for ACM 2.17.5.
 - name: redis_7_c9s
   search: "image-registry.openshift-image-registry.svc:5000/open-cluster-management/redis_7_c9s:latest"
-  replace: "registry.redhat.io/rhel9/redis-7:9.9-1793851084"
+  replace: "registry.redhat.io/rhel9/redis-7:9.9-1796264876"
 # Updated from RHEL 9.8 to 9.9 for ACM 2.17.5.
 - name: postgresql_16
   search: "image-registry.openshift-image-registry.svc:5000/open-cluster-management/postgresql_16:latest"
-  replace: "registry.redhat.io/rhel9/postgresql-16:1-1793851884"
+  replace: "registry.redhat.io/rhel9/postgresql-16:latest"
 # Updated from RHEL 9.7 to 9.9 for ACM 2.17.5.
 - name: memcached
   search: "image-registry.openshift-image-registry.svc:5000/open-cluster-management/memcached:latest"
-  replace: "registry.redhat.io/rhel9/memcached:9.9-1794502909"
+  replace: "registry.redhat.io/rhel9/memcached:latest"
 # Updated OpenShift stream from 4.18 to 4.22 for ACM 2.17.5.
 - name: ose_kube_rbac_proxy
   search: "image-registry.openshift-image-registry.svc:5000/open-cluster-management/ose_kube_rbac_proxy:latest"
-  replace: "registry.redhat.io/openshift4/ose-kube-rbac-proxy-rhel9:v4.22.0-202611031655.p2.ge87dbe5.assembly.stream.el9"
+  replace: "registry.redhat.io/openshift4/ose-kube-rbac-proxy-rhel9:v4.22.0-202611210521.p2.ge87dbe5.assembly.stream.el9"
 - name: volsync
   search: "image-registry.openshift-image-registry.svc:5000/open-cluster-management/volsync:latest"
   replace: "registry.redhat.io/rhacm2/volsync-rhel9:v0.16"
