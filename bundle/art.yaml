@@ -2,8 +2,8 @@
 updates:
 - file: "manifests/advanced-cluster-management.clusterserviceversion.yaml"
   update_list:
-  - search: "2.17.5"
-    replace: "2.17.5"
+  - search: "2.17.6"
+    replace: "2.17.6"
 external-images:
 # Updated OpenShift stream from 4.20 to 4.22 for ACM 2.17.5.
 - name: configmap_reloader
