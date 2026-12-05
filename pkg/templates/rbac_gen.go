@@ -30,8 +30,8 @@ package main
 //+kubebuilder:rbac:groups="",resources=configmaps;events,verbs=get;list;watch;create;update;delete;deletecollection;patch
 //+kubebuilder:rbac:groups="",resources=configmaps;jobs;namespaces;pods,verbs=list;watch
 //+kubebuilder:rbac:groups="",resources=configmaps;jobs;namespaces;pods,verbs=list;watch
-//+kubebuilder:rbac:groups="",resources=configmaps;secrets,verbs=create;delete;get;list;patch;update;watch
-//+kubebuilder:rbac:groups="",resources=configmaps;secrets,verbs=create;delete;get;list;patch;update;watch
+//+kubebuilder:rbac:groups="",resources=configmaps;namespaces;secrets,verbs=create;delete;get;list;patch;update;watch
+//+kubebuilder:rbac:groups="",resources=configmaps;namespaces;secrets,verbs=create;delete;get;list;patch;update;watch
 //+kubebuilder:rbac:groups="",resources=configmaps;secrets;serviceaccounts;services;persistentvolumeclaims;pods;endpoints,verbs=get;list;watch;create;update;patch;delete
 //+kubebuilder:rbac:groups="",resources=configmaps;secrets;serviceaccounts;services;persistentvolumeclaims;pods;endpoints,verbs=get;list;watch;create;update;patch;delete
 //+kubebuilder:rbac:groups="",resources=events,verbs=create;patch
@@ -50,8 +50,6 @@ package main
 //+kubebuilder:rbac:groups="",resources=events,verbs=create;patch
 //+kubebuilder:rbac:groups="",resources=events;secrets;configmaps;serviceaccounts;services,verbs=create;delete;get;list;patch;update;watch
 //+kubebuilder:rbac:groups="",resources=events;secrets;configmaps;serviceaccounts;services,verbs=create;delete;get;list;patch;update;watch
-//+kubebuilder:rbac:groups="",resources=namespaces,verbs=create;delete;get;list;patch;update
-//+kubebuilder:rbac:groups="",resources=namespaces,verbs=create;delete;get;list;patch;update
 //+kubebuilder:rbac:groups="",resources=namespaces,verbs=get;list;watch
 //+kubebuilder:rbac:groups="",resources=namespaces,verbs=get;list;watch
 //+kubebuilder:rbac:groups="",resources=namespaces,verbs=get;list;watch
@@ -536,6 +534,8 @@ package main
 //+kubebuilder:rbac:groups=metal3.io,resources=baremetalhosts;hostfirmwaresettings,verbs=create;delete;get;patch;update
 //+kubebuilder:rbac:groups=metal3.io,resources=baremetalhosts;provisionings,verbs=list;watch
 //+kubebuilder:rbac:groups=metal3.io,resources=baremetalhosts;provisionings,verbs=list;watch
+//+kubebuilder:rbac:groups=metal3.io,resources=hostnetworkattachments,verbs=create;delete;get;list;patch;update;watch
+//+kubebuilder:rbac:groups=metal3.io,resources=hostnetworkattachments,verbs=create;delete;get;list;patch;update;watch
 //+kubebuilder:rbac:groups=migration.k8s.io,resources=storageversionmigrations,verbs=create;delete;get;list;update;watch
 //+kubebuilder:rbac:groups=migration.k8s.io,resources=storageversionmigrations,verbs=create;delete;get;list;update;watch
 //+kubebuilder:rbac:groups=monitor.open-cluster-management.io,resources=*,verbs=create;delete;get;list;patch;update;watch
