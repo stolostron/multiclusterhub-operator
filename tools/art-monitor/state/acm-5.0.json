@@ -1,11 +1,11 @@
 {
   "4.22": {
     "tag": "acm-5.0__v4.22__multiclusterhub-rhel9",
-    "digest": "sha256:d04621c4464a74d4e0ed50e09893162318c1f623c2df947ebb8065b8cc6b46c6",
-    "last_modified": "Fri, 04 Dec 2026 10:32:04 -0000",
-    "start_ts": 1796380324,
-    "nvr": "multiclusterhub-operator-fbc-5.0.0-20261204102418.ocp4.22",
-    "build_date": "2026-12-04T10:28:55Z",
+    "digest": "sha256:b18966faab77ebf98d87faba1e2c693ea4d309d1994a4fd8ee791410ebd6d2a0",
+    "last_modified": "Fri, 04 Dec 2026 14:43:53 -0000",
+    "start_ts": 1796395433,
+    "nvr": "multiclusterhub-operator-fbc-5.0.0-20261204141616.ocp4.22",
+    "build_date": "2026-12-04T14:21:03Z",
     "source_repo": "https://github.com/stolostron/multiclusterhub-operator",
     "commit_id": "8e10be68b043ddd036d1933e66a6e2a436792efd"
   },
