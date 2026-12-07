@@ -75,6 +75,18 @@ spec:
     from:
       kind: DockerImage
       name: image-registry.openshift-image-registry.svc:5000/open-cluster-management/console-rhel9:latest
+  - name: dynamic-scoring-addon-rhel9
+    from:
+      kind: DockerImage
+      name: image-registry.openshift-image-registry.svc:5000/open-cluster-management/dynamic-scoring-addon-rhel9:latest
+  - name: dynamic-scoring-controller-rhel9
+    from:
+      kind: DockerImage
+      name: image-registry.openshift-image-registry.svc:5000/open-cluster-management/dynamic-scoring-controller-rhel9:latest
+  - name: dynamic-scoring-sample-scorer-rhel9
+    from:
+      kind: DockerImage
+      name: image-registry.openshift-image-registry.svc:5000/open-cluster-management/dynamic-scoring-sample-scorer-rhel9:latest
   - name: endpoint-monitoring-rhel9-operator
     from:
       kind: DockerImage
