@@ -1191,6 +1191,7 @@ rules:
   - metal3.io
   resources:
   - baremetalhosts
+  - hostnetworkattachments
   verbs:
   - create
   - delete
