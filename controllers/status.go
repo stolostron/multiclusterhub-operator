@@ -188,6 +188,32 @@ func (r *MultiClusterHubReconciler) publishMCHLastReconcileTimestamp(m *operator
 	}
 }
 
+// publishMCHComponentLastTransitionTS updates the per-component last-transition
+// timestamp gauge for the hub and logs when the published series change.
+func (r *MultiClusterHubReconciler) publishMCHComponentLastTransitionTS(m *operatorsv1.MultiClusterHub, components map[string]operatorsv1.StatusCondition) {
+	if m.GetDeletionTimestamp() != nil {
+		return
+	}
+	if mchmetrics.SetMCHComponentLastTransitionTS(m.Namespace, m.Name, components) {
+		r.Log.Info("Published MultiClusterHub component last transition timestamp metric",
+			"metric", mchmetrics.ComponentLastTransitionTimestampMetricName,
+			"namespace", m.Namespace, "name", m.Name, "components", len(components))
+	}
+}
+
+// publishMCHConditionLastTransitionTS updates the per-condition last-transition
+// timestamp gauge for the hub and logs when the published series change.
+func (r *MultiClusterHubReconciler) publishMCHConditionLastTransitionTS(m *operatorsv1.MultiClusterHub, conditions []operatorsv1.HubCondition) {
+	if m.GetDeletionTimestamp() != nil {
+		return
+	}
+	if mchmetrics.SetMCHConditionLastTransitionTS(m.Namespace, m.Name, conditions) {
+		r.Log.Info("Published MultiClusterHub condition last transition timestamp metric",
+			"metric", mchmetrics.ConditionLastTransitionTimestampMetricName,
+			"namespace", m.Namespace, "name", m.Name, "conditions", len(conditions))
+	}
+}
+
 // publishMCHVersionMetrics updates the version-info, upgrade-available, and
 // MCE-version-compliant gauges for the hub and logs when any published series change.
 func (r *MultiClusterHubReconciler) publishMCHVersionMetrics(m *operatorsv1.MultiClusterHub, status operatorsv1.MultiClusterHubStatus) {
@@ -245,6 +271,8 @@ func (r *MultiClusterHubReconciler) syncHubStatus(ctx context.Context, m *operat
 		r.publishMCHComponentMetrics(m, newStatus.Components)
 		r.publishMCHPhaseTransitionTimestamp(m, newStatus.HubConditions, newStatus.Phase)
 		r.publishMCHLastReconcileTimestamp(m)
+		r.publishMCHComponentLastTransitionTS(m, newStatus.Components)
+		r.publishMCHConditionLastTransitionTS(m, newStatus.HubConditions)
 		r.publishMCHVersionMetrics(m, newStatus)
 		r.Log.Info("Status hasn't changed")
 		return reconcile.Result{}, nil
@@ -279,6 +307,8 @@ func (r *MultiClusterHubReconciler) syncHubStatus(ctx context.Context, m *operat
 	r.publishMCHComponentMetrics(m, newStatus.Components)
 	r.publishMCHPhaseTransitionTimestamp(m, newStatus.HubConditions, newStatus.Phase)
 	r.publishMCHLastReconcileTimestamp(m)
+	r.publishMCHComponentLastTransitionTS(m, newStatus.Components)
+	r.publishMCHConditionLastTransitionTS(m, newStatus.HubConditions)
 	r.publishMCHVersionMetrics(m, newStatus)
 
 	if m.Status.Phase != operatorsv1.HubRunning {

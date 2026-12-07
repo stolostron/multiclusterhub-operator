@@ -864,4 +864,479 @@ func TestDeleteMCHMetrics_CleansAllNewMetrics(t *testing.T) {
 	if c := testutil.CollectAndCount(mchMCEVersionCompliant, MCEVersionCompliantMetricName); c != 0 {
 		t.Errorf("mce_version_compliant series = %d, want 0", c)
 	}
+	if c := testutil.CollectAndCount(mchComponentLastTransitionTS, ComponentLastTransitionTimestampMetricName); c != 0 {
+		t.Errorf("component_last_transition_ts series = %d, want 0", c)
+	}
+	if c := testutil.CollectAndCount(mchConditionLastTransitionTS, ConditionLastTransitionTimestampMetricName); c != 0 {
+		t.Errorf("condition_last_transition_ts series = %d, want 0", c)
+	}
+}
+
+// ---------------------------------------------------------------------------
+// SetMCHComponentLastTransitionTS tests
+// ---------------------------------------------------------------------------
+
+func componentTSGaugeValue(namespace, name, component, kind string) float64 {
+	return testutil.ToFloat64(mchComponentLastTransitionTS.WithLabelValues(namespace, name, component, kind))
+}
+
+func componentTSGaugeCount() int {
+	return testutil.CollectAndCount(mchComponentLastTransitionTS, ComponentLastTransitionTimestampMetricName)
+}
+
+func TestSetMCHComponentLastTransitionTS_FirstPublish(t *testing.T) {
+	const namespace, name = "comp-ts-first", "hub"
+	t.Cleanup(func() { DeleteMCHMetrics(namespace, name) })
+
+	ts := time.Date(2025, 6, 15, 12, 0, 0, 0, time.UTC)
+	components := map[string]operatorsv1.StatusCondition{
+		"console": {
+			Name:               "console",
+			Kind:               "Deployment",
+			LastTransitionTime: metav1.NewTime(ts),
+		},
+	}
+
+	changed := SetMCHComponentLastTransitionTS(namespace, name, components)
+	if !changed {
+		t.Fatal("first publish should return true")
+	}
+
+	got := componentTSGaugeValue(namespace, name, "console", "Deployment")
+	want := float64(ts.Unix())
+	if got != want {
+		t.Fatalf("gauge = %v, want %v", got, want)
+	}
+}
+
+func TestSetMCHComponentLastTransitionTS_TransitionUpdatesTimestamp(t *testing.T) {
+	const namespace, name = "comp-ts-transition", "hub"
+	t.Cleanup(func() { DeleteMCHMetrics(namespace, name) })
+
+	ts1 := time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)
+	ts2 := time.Date(2025, 6, 15, 12, 0, 0, 0, time.UTC)
+
+	components1 := map[string]operatorsv1.StatusCondition{
+		"search": {
+			Name:               "search",
+			Kind:               "Deployment",
+			LastTransitionTime: metav1.NewTime(ts1),
+		},
+	}
+	SetMCHComponentLastTransitionTS(namespace, name, components1)
+
+	// Update with a new transition time.
+	components2 := map[string]operatorsv1.StatusCondition{
+		"search": {
+			Name:               "search",
+			Kind:               "Deployment",
+			LastTransitionTime: metav1.NewTime(ts2),
+		},
+	}
+	changed := SetMCHComponentLastTransitionTS(namespace, name, components2)
+	if !changed {
+		t.Fatal("transition should report changed=true")
+	}
+
+	got := componentTSGaugeValue(namespace, name, "search", "Deployment")
+	want := float64(ts2.Unix())
+	if got != want {
+		t.Fatalf("gauge = %v, want %v", got, want)
+	}
+}
+
+func TestSetMCHComponentLastTransitionTS_UnchangedStatusDoesNotUpdate(t *testing.T) {
+	const namespace, name = "comp-ts-unchanged", "hub"
+	t.Cleanup(func() { DeleteMCHMetrics(namespace, name) })
+
+	ts := time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)
+	components := map[string]operatorsv1.StatusCondition{
+		"grc": {
+			Name:               "grc",
+			Kind:               "Deployment",
+			LastTransitionTime: metav1.NewTime(ts),
+		},
+	}
+
+	SetMCHComponentLastTransitionTS(namespace, name, components)
+	changed := SetMCHComponentLastTransitionTS(namespace, name, components)
+	if changed {
+		t.Fatal("republishing unchanged components should return false")
+	}
+}
+
+func TestSetMCHComponentLastTransitionTS_PauseClearsComponentSeries(t *testing.T) {
+	const namespace, name = "comp-ts-pause", "hub"
+	t.Cleanup(func() { DeleteMCHMetrics(namespace, name) })
+
+	ts := time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)
+	components := map[string]operatorsv1.StatusCondition{
+		"console": {
+			Name:               "console",
+			Kind:               "Deployment",
+			LastTransitionTime: metav1.NewTime(ts),
+		},
+		"search": {
+			Name:               "search",
+			Kind:               "Deployment",
+			LastTransitionTime: metav1.NewTime(ts),
+		},
+	}
+
+	SetMCHComponentLastTransitionTS(namespace, name, components)
+	if c := componentTSGaugeCount(); c != 2 {
+		t.Fatalf("series count = %d, want 2", c)
+	}
+
+	// Paused hub yields empty Components map.
+	changed := SetMCHComponentLastTransitionTS(namespace, name, map[string]operatorsv1.StatusCondition{})
+	if !changed {
+		t.Fatal("clearing components should report changed=true")
+	}
+	if c := componentTSGaugeCount(); c != 0 {
+		t.Fatalf("series count after pause = %d, want 0", c)
+	}
+}
+
+func TestSetMCHComponentLastTransitionTS_DeletionClearsAllSeries(t *testing.T) {
+	const namespace, name = "comp-ts-delete", "hub"
+
+	ts := time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)
+	components := map[string]operatorsv1.StatusCondition{
+		"console": {
+			Name:               "console",
+			Kind:               "Deployment",
+			LastTransitionTime: metav1.NewTime(ts),
+		},
+	}
+	SetMCHComponentLastTransitionTS(namespace, name, components)
+
+	DeleteMCHMetrics(namespace, name)
+	if c := componentTSGaugeCount(); c != 0 {
+		t.Fatalf("series count after delete = %d, want 0", c)
+	}
+}
+
+func TestSetMCHComponentLastTransitionTS_ZeroTimestampSkipped(t *testing.T) {
+	const namespace, name = "comp-ts-zero", "hub"
+	t.Cleanup(func() { DeleteMCHMetrics(namespace, name) })
+
+	// A component with zero LastTransitionTime should be skipped.
+	components := map[string]operatorsv1.StatusCondition{
+		"console": {
+			Name:               "console",
+			Kind:               "Deployment",
+			LastTransitionTime: metav1.Time{}, // zero
+		},
+	}
+	changed := SetMCHComponentLastTransitionTS(namespace, name, components)
+	if changed {
+		t.Fatal("zero-timestamp component should not create a series")
+	}
+	if c := componentTSGaugeCount(); c != 0 {
+		t.Fatalf("series count = %d, want 0", c)
+	}
+}
+
+func TestSetMCHComponentLastTransitionTS_FallsBackToMapKey(t *testing.T) {
+	const namespace, name = "comp-ts-fallback", "hub"
+	t.Cleanup(func() { DeleteMCHMetrics(namespace, name) })
+
+	ts := time.Date(2025, 3, 1, 0, 0, 0, 0, time.UTC)
+	// StatusCondition with empty Name — should fall back to the map key.
+	components := map[string]operatorsv1.StatusCondition{
+		"my-component": {
+			Name:               "",
+			Kind:               "Deployment",
+			LastTransitionTime: metav1.NewTime(ts),
+		},
+	}
+	SetMCHComponentLastTransitionTS(namespace, name, components)
+
+	got := componentTSGaugeValue(namespace, name, "my-component", "Deployment")
+	want := float64(ts.Unix())
+	if got != want {
+		t.Fatalf("gauge = %v, want %v", got, want)
+	}
+}
+
+func TestSetMCHComponentLastTransitionTS_IsolatesHubs(t *testing.T) {
+	const name = "hub"
+	t.Cleanup(func() {
+		DeleteMCHMetrics("comp-ts-a", name)
+		DeleteMCHMetrics("comp-ts-b", name)
+	})
+
+	ts1 := time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)
+	ts2 := time.Date(2025, 6, 1, 0, 0, 0, 0, time.UTC)
+
+	SetMCHComponentLastTransitionTS("comp-ts-a", name, map[string]operatorsv1.StatusCondition{
+		"console": {Name: "console", Kind: "Deployment", LastTransitionTime: metav1.NewTime(ts1)},
+	})
+	SetMCHComponentLastTransitionTS("comp-ts-b", name, map[string]operatorsv1.StatusCondition{
+		"console": {Name: "console", Kind: "Deployment", LastTransitionTime: metav1.NewTime(ts2)},
+	})
+
+	if got := componentTSGaugeValue("comp-ts-a", name, "console", "Deployment"); got != float64(ts1.Unix()) {
+		t.Errorf("hub-a = %v, want %v", got, float64(ts1.Unix()))
+	}
+	if got := componentTSGaugeValue("comp-ts-b", name, "console", "Deployment"); got != float64(ts2.Unix()) {
+		t.Errorf("hub-b = %v, want %v", got, float64(ts2.Unix()))
+	}
+
+	DeleteMCHMetrics("comp-ts-a", name)
+	// hub-b must not be affected.
+	if got := componentTSGaugeValue("comp-ts-b", name, "console", "Deployment"); got != float64(ts2.Unix()) {
+		t.Errorf("hub-b after deleting hub-a = %v, want %v", got, float64(ts2.Unix()))
+	}
+}
+
+func TestSetMCHComponentLastTransitionTS_ComponentRemoved(t *testing.T) {
+	const namespace, name = "comp-ts-removed", "hub"
+	t.Cleanup(func() { DeleteMCHMetrics(namespace, name) })
+
+	ts := time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)
+	components := map[string]operatorsv1.StatusCondition{
+		"console": {Name: "console", Kind: "Deployment", LastTransitionTime: metav1.NewTime(ts)},
+		"search":  {Name: "search", Kind: "Deployment", LastTransitionTime: metav1.NewTime(ts)},
+	}
+	SetMCHComponentLastTransitionTS(namespace, name, components)
+
+	// Remove "search" (disabled).
+	reduced := map[string]operatorsv1.StatusCondition{
+		"console": {Name: "console", Kind: "Deployment", LastTransitionTime: metav1.NewTime(ts)},
+	}
+	changed := SetMCHComponentLastTransitionTS(namespace, name, reduced)
+	if !changed {
+		t.Fatal("removing a component should report changed=true")
+	}
+	if c := componentTSGaugeCount(); c != 1 {
+		t.Fatalf("series count = %d, want 1", c)
+	}
+}
+
+// ---------------------------------------------------------------------------
+// SetMCHConditionLastTransitionTS tests
+// ---------------------------------------------------------------------------
+
+func conditionTSGaugeValue(namespace, name, condition string) float64 {
+	return testutil.ToFloat64(mchConditionLastTransitionTS.WithLabelValues(namespace, name, condition))
+}
+
+func conditionTSGaugeCount() int {
+	return testutil.CollectAndCount(mchConditionLastTransitionTS, ConditionLastTransitionTimestampMetricName)
+}
+
+func TestSetMCHConditionLastTransitionTS_FirstPublish(t *testing.T) {
+	const namespace, name = "cond-ts-first", "hub"
+	t.Cleanup(func() { DeleteMCHMetrics(namespace, name) })
+
+	ts := time.Date(2025, 6, 15, 12, 0, 0, 0, time.UTC)
+	conditions := []operatorsv1.HubCondition{
+		{
+			Type:               operatorsv1.Complete,
+			Status:             metav1.ConditionTrue,
+			LastTransitionTime: metav1.NewTime(ts),
+		},
+	}
+
+	changed := SetMCHConditionLastTransitionTS(namespace, name, conditions)
+	if !changed {
+		t.Fatal("first publish should return true")
+	}
+
+	got := conditionTSGaugeValue(namespace, name, string(operatorsv1.Complete))
+	want := float64(ts.Unix())
+	if got != want {
+		t.Fatalf("gauge = %v, want %v", got, want)
+	}
+}
+
+func TestSetMCHConditionLastTransitionTS_TransitionUpdatesTimestamp(t *testing.T) {
+	const namespace, name = "cond-ts-transition", "hub"
+	t.Cleanup(func() { DeleteMCHMetrics(namespace, name) })
+
+	ts1 := time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)
+	ts2 := time.Date(2025, 6, 15, 12, 0, 0, 0, time.UTC)
+
+	conds1 := []operatorsv1.HubCondition{
+		{Type: operatorsv1.Progressing, LastTransitionTime: metav1.NewTime(ts1)},
+	}
+	SetMCHConditionLastTransitionTS(namespace, name, conds1)
+
+	conds2 := []operatorsv1.HubCondition{
+		{Type: operatorsv1.Progressing, LastTransitionTime: metav1.NewTime(ts2)},
+	}
+	changed := SetMCHConditionLastTransitionTS(namespace, name, conds2)
+	if !changed {
+		t.Fatal("transition should report changed=true")
+	}
+
+	got := conditionTSGaugeValue(namespace, name, string(operatorsv1.Progressing))
+	want := float64(ts2.Unix())
+	if got != want {
+		t.Fatalf("gauge = %v, want %v", got, want)
+	}
+}
+
+func TestSetMCHConditionLastTransitionTS_UnchangedStatusDoesNotUpdate(t *testing.T) {
+	const namespace, name = "cond-ts-unchanged", "hub"
+	t.Cleanup(func() { DeleteMCHMetrics(namespace, name) })
+
+	ts := time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)
+	conditions := []operatorsv1.HubCondition{
+		{Type: operatorsv1.Complete, LastTransitionTime: metav1.NewTime(ts)},
+	}
+
+	SetMCHConditionLastTransitionTS(namespace, name, conditions)
+	changed := SetMCHConditionLastTransitionTS(namespace, name, conditions)
+	if changed {
+		t.Fatal("republishing unchanged conditions should return false")
+	}
+}
+
+func TestSetMCHConditionLastTransitionTS_ConditionAddedAndRemoved(t *testing.T) {
+	const namespace, name = "cond-ts-addremove", "hub"
+	t.Cleanup(func() { DeleteMCHMetrics(namespace, name) })
+
+	ts := time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)
+
+	// Start with Progressing.
+	conds1 := []operatorsv1.HubCondition{
+		{Type: operatorsv1.Progressing, LastTransitionTime: metav1.NewTime(ts)},
+	}
+	SetMCHConditionLastTransitionTS(namespace, name, conds1)
+	if c := conditionTSGaugeCount(); c != 1 {
+		t.Fatalf("series count = %d, want 1", c)
+	}
+
+	// Add Complete, keep Progressing.
+	ts2 := time.Date(2025, 6, 1, 0, 0, 0, 0, time.UTC)
+	conds2 := []operatorsv1.HubCondition{
+		{Type: operatorsv1.Progressing, LastTransitionTime: metav1.NewTime(ts)},
+		{Type: operatorsv1.Complete, LastTransitionTime: metav1.NewTime(ts2)},
+	}
+	changed := SetMCHConditionLastTransitionTS(namespace, name, conds2)
+	if !changed {
+		t.Fatal("adding a condition should report changed=true")
+	}
+	if c := conditionTSGaugeCount(); c != 2 {
+		t.Fatalf("series count = %d, want 2", c)
+	}
+
+	// Remove Progressing (stripped during termination).
+	conds3 := []operatorsv1.HubCondition{
+		{Type: operatorsv1.Complete, LastTransitionTime: metav1.NewTime(ts2)},
+	}
+	changed = SetMCHConditionLastTransitionTS(namespace, name, conds3)
+	if !changed {
+		t.Fatal("removing a condition should report changed=true")
+	}
+	if c := conditionTSGaugeCount(); c != 1 {
+		t.Fatalf("series count after removal = %d, want 1", c)
+	}
+}
+
+func TestSetMCHConditionLastTransitionTS_EmptyConditionsClearsSeries(t *testing.T) {
+	const namespace, name = "cond-ts-empty", "hub"
+	t.Cleanup(func() { DeleteMCHMetrics(namespace, name) })
+
+	ts := time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)
+	conditions := []operatorsv1.HubCondition{
+		{Type: operatorsv1.Progressing, LastTransitionTime: metav1.NewTime(ts)},
+		{Type: operatorsv1.Complete, LastTransitionTime: metav1.NewTime(ts)},
+	}
+	SetMCHConditionLastTransitionTS(namespace, name, conditions)
+
+	changed := SetMCHConditionLastTransitionTS(namespace, name, nil)
+	if !changed {
+		t.Fatal("clearing conditions should report changed=true")
+	}
+	if c := conditionTSGaugeCount(); c != 0 {
+		t.Fatalf("series count after clear = %d, want 0", c)
+	}
+}
+
+func TestSetMCHConditionLastTransitionTS_DeletionClearsAllSeries(t *testing.T) {
+	const namespace, name = "cond-ts-delete", "hub"
+
+	ts := time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)
+	conditions := []operatorsv1.HubCondition{
+		{Type: operatorsv1.Complete, LastTransitionTime: metav1.NewTime(ts)},
+	}
+	SetMCHConditionLastTransitionTS(namespace, name, conditions)
+
+	DeleteMCHMetrics(namespace, name)
+	if c := conditionTSGaugeCount(); c != 0 {
+		t.Fatalf("series count after delete = %d, want 0", c)
+	}
+}
+
+func TestSetMCHConditionLastTransitionTS_ZeroTimestampSkipped(t *testing.T) {
+	const namespace, name = "cond-ts-zero", "hub"
+	t.Cleanup(func() { DeleteMCHMetrics(namespace, name) })
+
+	conditions := []operatorsv1.HubCondition{
+		{
+			Type:               operatorsv1.Complete,
+			LastTransitionTime: metav1.Time{}, // zero
+		},
+	}
+	changed := SetMCHConditionLastTransitionTS(namespace, name, conditions)
+	if changed {
+		t.Fatal("zero-timestamp condition should not create a series")
+	}
+	if c := conditionTSGaugeCount(); c != 0 {
+		t.Fatalf("series count = %d, want 0", c)
+	}
+}
+
+func TestSetMCHConditionLastTransitionTS_EmptyTypeSkipped(t *testing.T) {
+	const namespace, name = "cond-ts-empty-type", "hub"
+	t.Cleanup(func() { DeleteMCHMetrics(namespace, name) })
+
+	ts := time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)
+	conditions := []operatorsv1.HubCondition{
+		{
+			Type:               "",
+			LastTransitionTime: metav1.NewTime(ts),
+		},
+	}
+	changed := SetMCHConditionLastTransitionTS(namespace, name, conditions)
+	if changed {
+		t.Fatal("empty-type condition should not create a series")
+	}
+	if c := conditionTSGaugeCount(); c != 0 {
+		t.Fatalf("series count = %d, want 0", c)
+	}
+}
+
+func TestSetMCHConditionLastTransitionTS_IsolatesHubs(t *testing.T) {
+	const name = "hub"
+	t.Cleanup(func() {
+		DeleteMCHMetrics("cond-ts-a", name)
+		DeleteMCHMetrics("cond-ts-b", name)
+	})
+
+	ts1 := time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)
+	ts2 := time.Date(2025, 6, 1, 0, 0, 0, 0, time.UTC)
+
+	SetMCHConditionLastTransitionTS("cond-ts-a", name, []operatorsv1.HubCondition{
+		{Type: operatorsv1.Complete, LastTransitionTime: metav1.NewTime(ts1)},
+	})
+	SetMCHConditionLastTransitionTS("cond-ts-b", name, []operatorsv1.HubCondition{
+		{Type: operatorsv1.Complete, LastTransitionTime: metav1.NewTime(ts2)},
+	})
+
+	if got := conditionTSGaugeValue("cond-ts-a", name, string(operatorsv1.Complete)); got != float64(ts1.Unix()) {
+		t.Errorf("hub-a = %v, want %v", got, float64(ts1.Unix()))
+	}
+	if got := conditionTSGaugeValue("cond-ts-b", name, string(operatorsv1.Complete)); got != float64(ts2.Unix()) {
+		t.Errorf("hub-b = %v, want %v", got, float64(ts2.Unix()))
+	}
+
+	DeleteMCHMetrics("cond-ts-a", name)
+	if got := conditionTSGaugeValue("cond-ts-b", name, string(operatorsv1.Complete)); got != float64(ts2.Unix()) {
+		t.Errorf("hub-b after deleting hub-a = %v, want %v", got, float64(ts2.Unix()))
+	}
 }
