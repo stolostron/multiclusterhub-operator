@@ -436,8 +436,6 @@ package main
 //+kubebuilder:rbac:groups=coordination.k8s.io,resources=leases,verbs=delete;get;list;watch;create;update;patch
 //+kubebuilder:rbac:groups=coordination.k8s.io,resources=leases,verbs=get;create;update
 //+kubebuilder:rbac:groups=coordination.k8s.io,resources=leases,verbs=get;create;update
-//+kubebuilder:rbac:groups=coordination.k8s.io,resources=leases,verbs=get;create;update
-//+kubebuilder:rbac:groups=coordination.k8s.io,resources=leases,verbs=get;create;update
 //+kubebuilder:rbac:groups=coordination.k8s.io,resources=leases,verbs=get;list;patch;update;watch
 //+kubebuilder:rbac:groups=coordination.k8s.io,resources=leases,verbs=get;list;patch;update;watch
 //+kubebuilder:rbac:groups=coordination.k8s.io,resources=leases,verbs=get;list;watch;create;update;delete
