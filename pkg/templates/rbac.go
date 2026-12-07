@@ -42,7 +42,6 @@ var resources = []string{
 	"CustomResourceDefinition",
 	"Deployment",
 	"Job",
-	"Namespace",
 	"NetworkPolicy",
 	"ManagedClusterSetBinding",
 	"ManagedProxyConfiguration",

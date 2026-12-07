@@ -7,15 +7,8 @@ spec:
   predicates:
   - requiredClusterSelector:
       labelSelector:
-        matchExpressions:
-        - key: acm/cnv-operator-install
-          operator: In
-          values:
-          - 'true'
-        - key: acm/cnv-operator-manual-install
-          operator: NotIn
-          values:
-          - 'true'
+        matchLabels:
+          acm/cnv-operator-install: 'true'
   - requiredClusterSelector:
       labelSelector:
         matchLabels:
