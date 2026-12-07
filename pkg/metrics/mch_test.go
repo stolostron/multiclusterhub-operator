@@ -844,6 +844,30 @@ func TestDeleteMCHMetrics_CleansAllNewMetrics(t *testing.T) {
 		IsCompliant:     true,
 	})
 
+	// Populate component and condition timestamp gauges so we verify real cleanup.
+	compTS := time.Date(2025, 3, 1, 0, 0, 0, 0, time.UTC)
+	SetMCHComponentLastTransitionTS(namespace, name, map[string]operatorsv1.StatusCondition{
+		"console": {
+			Name:               "console",
+			Kind:               "Deployment",
+			LastTransitionTime: metav1.NewTime(compTS),
+		},
+	})
+	SetMCHConditionLastTransitionTS(namespace, name, []operatorsv1.HubCondition{
+		{
+			Type:               operatorsv1.Progressing,
+			LastTransitionTime: metav1.NewTime(compTS),
+		},
+	})
+
+	// Verify gauges are populated before cleanup.
+	if c := testutil.CollectAndCount(mchComponentLastTransitionTS, ComponentLastTransitionTimestampMetricName); c == 0 {
+		t.Fatal("component_last_transition_ts should have series before cleanup")
+	}
+	if c := testutil.CollectAndCount(mchConditionLastTransitionTS, ConditionLastTransitionTimestampMetricName); c == 0 {
+		t.Fatal("condition_last_transition_ts should have series before cleanup")
+	}
+
 	removed := DeleteMCHMetrics(namespace, name)
 	if !removed {
 		t.Fatal("delete should report removal")

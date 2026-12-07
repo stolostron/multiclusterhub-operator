@@ -507,6 +507,26 @@ func getComponentStatuses(hub *operatorsv1.MultiClusterHub, allDeps []*appsv1.De
 		components["console-chart-console-v2"] = consoleUnavailableStatus
 	}
 
+	// Carry over prior LastTransitionTime when a component's Status, Type, and Reason
+	// haven't changed since the last reconcile. This prevents the timestamp from
+	// advancing on every reconcile for components whose map functions always set
+	// metav1.Now() (e.g. mapSubscription, mapCSV, mapClusterExtension,
+	// mapMultiClusterEngine, unknownStatus).
+	for key, newComp := range components {
+		if prior, ok := hub.Status.Components[key]; ok {
+			// Skip Deployments with authoritative source timestamps from mapDeployment.
+			// Placeholder Deployments from unknownStatus (Type == "Unknown") still need carry-over.
+			if newComp.Kind == "Deployment" && newComp.Type != "Unknown" {
+				continue
+			}
+			if newComp.Name == prior.Name && newComp.Kind == prior.Kind &&
+				newComp.Status == prior.Status && newComp.Type == prior.Type && newComp.Reason == prior.Reason {
+				newComp.LastTransitionTime = prior.LastTransitionTime
+				components[key] = newComp
+			}
+		}
+	}
+
 	return components
 }
 
