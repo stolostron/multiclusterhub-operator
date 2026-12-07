@@ -1,4 +1,4 @@
-apiVersion: addon.open-cluster-management.io/v1alpha1
+apiVersion: addon.open-cluster-management.io/v1beta1
 kind: ClusterManagementAddOn
 metadata:
   name: dynamic-scoring-framework
@@ -12,12 +12,4 @@ spec:
       namespace: open-cluster-management-global-set
       rolloutStrategy:
         type: All
-      configs:
-      - group: addon.open-cluster-management.io
-        name: dynamic-scoring-addon-config
-        namespace: '{{ default "open-cluster-management" .Values.global.namespace }}'
-        resource: addondeploymentconfigs
     type: Placements
-  supportedConfigs:
-  - group: addon.open-cluster-management.io
-    resource: addondeploymentconfigs
