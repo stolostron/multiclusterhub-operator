@@ -3017,3 +3017,128 @@ func TestDeleteMCHMetrics_LogsOnRemoval(t *testing.T) {
 		t.Error("expected last reconcile timestamp to be removed after deleteMCHMetrics")
 	}
 }
+
+// TestGetComponentStatuses_TimestampCarryOver verifies that getComponentStatuses
+// preserves the prior LastTransitionTime when a component's Status, Type, and
+// Reason have not changed since the last reconcile. This tests the carry-over
+// logic that prevents timestamps from advancing on every reconcile for components
+// whose map functions always set metav1.Now().
+func TestGetComponentStatuses_TimestampCarryOver(t *testing.T) {
+	const (
+		namespace = "test-ts-carry-over"
+	)
+
+	knownTime := metav1.NewTime(time.Date(2024, 6, 1, 12, 0, 0, 0, time.UTC))
+
+	// Build a hub with Insights enabled so newComponentList produces Deployment-
+	// typed entries for "insights-client" and "insights-metrics". When allDeps is
+	// empty these stay as unknownStatus (Kind "Deployment", Type "Unknown"),
+	// which qualifies for the carry-over path.
+	hub := &operatorsv1.MultiClusterHub{
+		ObjectMeta: metav1.ObjectMeta{Name: "test-hub", Namespace: namespace},
+		Spec: operatorsv1.MultiClusterHubSpec{
+			Overrides: &operatorsv1.Overrides{
+				Components: []operatorsv1.ComponentConfig{
+					{Name: operatorsv1.Insights, Enabled: true},
+				},
+			},
+		},
+	}
+
+	// Seed the hub's persisted Status.Components with entries that match
+	// unknownStatus() output (same Name, Kind, Type, Status, Reason) but have an
+	// older, known LastTransitionTime.
+	hub.Status.Components = map[string]operatorsv1.StatusCondition{
+		"insights-client": {
+			Name:               "insights-client",
+			Kind:               "Deployment",
+			Type:               "Unknown",
+			Status:             metav1.ConditionUnknown,
+			LastUpdateTime:     knownTime,
+			LastTransitionTime: knownTime,
+			Reason:             "No conditions available",
+			Message:            "No conditions available",
+			Available:          false,
+		},
+		"insights-metrics": {
+			Name:               "insights-metrics",
+			Kind:               "Deployment",
+			Type:               "Unknown",
+			Status:             metav1.ConditionUnknown,
+			LastUpdateTime:     knownTime,
+			LastTransitionTime: knownTime,
+			Reason:             "No conditions available",
+			Message:            "No conditions available",
+			Available:          false,
+		},
+	}
+
+	// --- Subtest 1: same status → timestamps preserved ---
+	t.Run("unchanged status preserves LastTransitionTime", func(t *testing.T) {
+		components := getComponentStatuses(
+			hub,
+			nil,                                     // no deployments found
+			map[string]*unstructured.Unstructured{}, // no custom resources
+			true,                                    // ocpConsole
+			false,                                   // isSTSEnabled
+			"",                                      // olmVersion (no OLM CRs)
+		)
+
+		for _, name := range []string{"insights-client", "insights-metrics"} {
+			comp, ok := components[name]
+			if !ok {
+				t.Fatalf("expected component %q in result", name)
+			}
+			if !comp.LastTransitionTime.Equal(&knownTime) {
+				t.Errorf("component %q: expected LastTransitionTime %v (preserved), got %v",
+					name, knownTime.Time, comp.LastTransitionTime.Time)
+			}
+		}
+	})
+
+	// --- Subtest 2: change one component's status → that one gets a new timestamp,
+	// the other keeps the old one ---
+	t.Run("changed status gets new LastTransitionTime", func(t *testing.T) {
+		// Change the persisted status for insights-client so it no longer matches
+		// what unknownStatus produces; insights-metrics stays unchanged.
+		modifiedHub := hub.DeepCopy()
+		clientComp := modifiedHub.Status.Components["insights-client"]
+		clientComp.Status = metav1.ConditionTrue // differs from ConditionUnknown
+		modifiedHub.Status.Components["insights-client"] = clientComp
+
+		beforeCall := time.Now().Add(-1 * time.Second)
+
+		components := getComponentStatuses(
+			modifiedHub,
+			nil,
+			map[string]*unstructured.Unstructured{},
+			true,
+			false,
+			"",
+		)
+
+		// insights-client: status changed (prior is ConditionTrue, new unknownStatus
+		// is ConditionUnknown), so carry-over should NOT apply → new timestamp.
+		clientResult, ok := components["insights-client"]
+		if !ok {
+			t.Fatal("expected component insights-client in result")
+		}
+		if clientResult.LastTransitionTime.Equal(&knownTime) {
+			t.Error("insights-client: expected a NEW LastTransitionTime after status change, but got the old one")
+		}
+		if clientResult.LastTransitionTime.Time.Before(beforeCall) {
+			t.Errorf("insights-client: expected LastTransitionTime >= %v, got %v",
+				beforeCall, clientResult.LastTransitionTime.Time)
+		}
+
+		// insights-metrics: status unchanged → old timestamp preserved.
+		metricsResult, ok := components["insights-metrics"]
+		if !ok {
+			t.Fatal("expected component insights-metrics in result")
+		}
+		if !metricsResult.LastTransitionTime.Equal(&knownTime) {
+			t.Errorf("insights-metrics: expected preserved LastTransitionTime %v, got %v",
+				knownTime.Time, metricsResult.LastTransitionTime.Time)
+		}
+	})
+}

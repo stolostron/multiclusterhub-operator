@@ -79,6 +79,16 @@ func (r *MultiClusterHubReconciler) Reconcile(ctx context.Context, req ctrl.Requ
 		// reason, so they are not missing between an operator restart and the next
 		// successful status sync.
 		r.publishMCHComponentMetrics(multiClusterHub, multiClusterHub.Status.Components)
+		// Republish the per-component and per-condition last-transition timestamp
+		// gauges from persisted status so they survive an operator restart even when
+		// one of the fallible steps below returns early. Skip when no components
+		// have been persisted yet (fresh hub that never reached syncHubStatus).
+		if len(multiClusterHub.Status.Components) > 0 {
+			r.publishMCHComponentLastTransitionTS(multiClusterHub, multiClusterHub.Status.Components)
+		}
+		if len(multiClusterHub.Status.HubConditions) > 0 {
+			r.publishMCHConditionLastTransitionTS(multiClusterHub, multiClusterHub.Status.HubConditions)
+		}
 	}
 
 	// Migrate deprecated annotations to current equivalents
