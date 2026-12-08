@@ -99,6 +99,9 @@ const (
 
 	// DynamicScoringFrameworkChartLocation is the location of the Dynamic Scoring Framework chart.
 	DynamicScoringFrameworkChartLocation = "/charts/toggle/dynamic-scoring-framework"
+
+	// DynamicScoringSampleScorerPreviewChartLocation is the location of the Dynamic Scoring Sample Scorer chart.
+	DynamicScoringSampleScorerPreviewChartLocation = "/charts/toggle/dynamic-scoring-sample-scorer"
 )
 
 const (
@@ -315,6 +318,9 @@ func GetDeploymentsForStatus(m *operatorsv1.MultiClusterHub, ocpConsole, isSTSEn
 	if m.Enabled(operatorsv1.DynamicScoringFrameworkPreview) {
 		nn = append(nn, types.NamespacedName{Name: "dynamic-scoring-framework-controller", Namespace: m.Namespace})
 		nn = append(nn, types.NamespacedName{Name: "dynamic-scoring-addon-controller", Namespace: m.Namespace})
+	}
+	if m.Enabled(operatorsv1.DynamicScoringSampleScorerPreview) {
+		nn = append(nn, types.NamespacedName{Name: "dynamic-scoring-sample-scorer", Namespace: "dynamic-scoring-sample-scorer"})
 	}
 
 	return nn

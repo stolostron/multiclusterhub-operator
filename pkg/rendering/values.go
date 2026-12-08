@@ -81,7 +81,10 @@ type HubConfig struct {
 	OCPVersion        string            `json:"ocpVersion" structs:"ocpVersion"`
 	HubVersion        string            `json:"hubVersion" structs:"hubVersion"`
 	OCPIngress        string            `json:"ocpIngress" structs:"ocpIngress"`
-	SubscriptionPause string            `json:"subscriptionPause" structs:"subscriptionPause"`
+	// ClusterIngressDomain is an alias of OCPIngress (same INGRESS_DOMAIN env
+	// var) for charts that expect this key name, e.g. dynamic-scoring-sample-scorer.
+	ClusterIngressDomain string `json:"clusterIngressDomain" structs:"clusterIngressDomain"`
+	SubscriptionPause    string `json:"subscriptionPause" structs:"subscriptionPause"`
 }
 
 type ProbeConfig struct {

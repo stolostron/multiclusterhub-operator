@@ -52,6 +52,9 @@ func (r *MultiClusterHubReconciler) fetchChartLocation(component string) string 
 	case operatorv1.DynamicScoringFrameworkPreview:
 		return utils.DynamicScoringFrameworkChartLocation
 
+	case operatorv1.DynamicScoringSampleScorerPreview:
+		return utils.DynamicScoringSampleScorerPreviewChartLocation
+
 	case operatorv1.FineGrainedRbac:
 		return utils.FineGrainedRbacChartLocation
 

@@ -60,6 +60,28 @@ var _ = Describe("Multiclusterhub webhook", func() {
 			Expect(err.Error()).To(ContainSubstring(MTVIntegrations))
 		})
 
+		It("Should fail to create multiclusterhub with sample-scorer enabled and dynamic-scoring-framework disabled", func() {
+			mch := &MultiClusterHub{
+				ObjectMeta: metav1.ObjectMeta{
+					Name:      fmt.Sprintf("%s-sample-scorer-no-dsf", multiClusterHubName),
+					Namespace: "default",
+				},
+				Spec: MultiClusterHubSpec{
+					Overrides: &Overrides{
+						Components: []ComponentConfig{
+							{
+								Name:    DynamicScoringSampleScorerPreview,
+								Enabled: true,
+							},
+						},
+					},
+				},
+			}
+			err := k8sClient.Create(ctx, mch)
+			Expect(err).To(HaveOccurred(), "sample-scorer should not be enabled without dynamic-scoring-framework")
+			Expect(err.Error()).To(ContainSubstring(DynamicScoringSampleScorerPreview))
+		})
+
 		It("Should fail to create multiclusterhub", func() {
 			By("because of invalid AvailabilityConfig", func() {
 				mch := &MultiClusterHub{
@@ -111,6 +133,24 @@ var _ = Describe("Multiclusterhub webhook", func() {
 			err := k8sClient.Update(ctx, mch)
 			Expect(err).To(HaveOccurred(), "disabling local-cluster should be blocked when MTV is enabled")
 			Expect(err.Error()).To(ContainSubstring(MTVIntegrations))
+		})
+
+		It("Should fail to update multiclusterhub to enable sample-scorer without dynamic-scoring-framework", func() {
+			mch := &MultiClusterHub{}
+			Expect(k8sClient.Get(ctx,
+				types.NamespacedName{Name: multiClusterHubName, Namespace: "default"}, mch)).To(Succeed())
+
+			mch.Spec.Overrides = &Overrides{
+				Components: []ComponentConfig{
+					{
+						Name:    DynamicScoringSampleScorerPreview,
+						Enabled: true,
+					},
+				},
+			}
+			err := k8sClient.Update(ctx, mch)
+			Expect(err).To(HaveOccurred(), "sample-scorer should not be enabled without dynamic-scoring-framework")
+			Expect(err.Error()).To(ContainSubstring(DynamicScoringSampleScorerPreview))
 		})
 
 		It("Should fail to update multiclusterhub", func() {

@@ -1,0 +1,17 @@
+apiVersion: cluster.open-cluster-management.io/v1beta1
+kind: Placement
+metadata:
+  name: dynamic-scoring-sample-scorer-spokes
+  namespace: '{{ default "dynamic-scoring-sample-scorer" .Values.global.namespace }}'
+spec:
+  clusterSets:
+  - global
+  predicates:
+  - requiredClusterSelector:
+      labelSelector:
+        matchExpressions:
+        - key: local-cluster
+          operator: DoesNotExist
+        matchLabels:
+          feature.open-cluster-management.io/addon-dynamic-scoring-framework: available
+          vendor: OpenShift

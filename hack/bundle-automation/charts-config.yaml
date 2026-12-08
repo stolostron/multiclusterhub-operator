@@ -24,6 +24,20 @@ components:
         # open-cluster-management-global-set namespace, and drop the now
         # unreferenced chart-owned templates.
         useGlobalSetPlacement: true
+  - repo_name: "dynamic-scoring-sample-scorer"
+    github_ref: "https://github.com/stolostron/dynamic-scoring-sample-scorer.git"
+    branch: "release-5.1"
+    charts:
+      - name: "dynamic-scoring-sample-scorer"
+        chart-path: "charts/sample-scorer"
+        always-or-toggle: "toggle"
+        imageMappings:
+          dynamic-scoring-sample-scorer: dynamic_scoring_sample_scorer
+        updateChartVersion: true # the chart version will be retrieved from trimmed branch name, e.g. backplane-2.6 -> 2.6
+        inclusions:
+          - "pullSecretOverride"
+        skipRBACOverrides: true
+        escape-template-variables: []
   - repo_name: "mtv-integrations"
     github_ref: "https://github.com/stolostron/mtv-integrations.git"
     branch: "release-5.1"

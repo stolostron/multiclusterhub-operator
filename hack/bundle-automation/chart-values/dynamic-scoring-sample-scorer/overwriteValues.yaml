@@ -1,0 +1,11 @@
+# Placeholder overrides used only by the local chart-generation 'helm
+# template' dry run (see generate-charts.py:updateValues). This chart's
+# templates call `required` on global.namespace and
+# hubconfig.clusterIngressDomain, which the source chart's own values.yaml
+# leaves as empty strings pending real values from MCH. MCH supplies the
+# real values for both keys at install time (pkg/rendering/renderer.go), so
+# these placeholders only need to satisfy generation-time templating.
+global:
+  namespace: PLACEHOLDER_NAMESPACE
+hubconfig:
+  clusterIngressDomain: apps.example.com

@@ -495,6 +495,26 @@ func Test_GetDeploymentsForStatus(t *testing.T) {
 				{Name: "dynamic-scoring-addon-controller", Namespace: ""},
 			},
 		},
+		{
+			name: "should get deployment status for MCH components with dynamic-scoring-sample-scorer-preview enabled",
+			mch: mchv1.MultiClusterHub{
+				Spec: mchv1.MultiClusterHubSpec{
+					Overrides: &mchv1.Overrides{
+						Components: []mchv1.ComponentConfig{
+							{
+								Name:    mchv1.DynamicScoringSampleScorerPreview,
+								Enabled: true,
+							},
+						},
+					},
+				},
+			},
+			stsEnabled: false,
+			want:       22,
+			mustContain: []types.NamespacedName{
+				{Name: "dynamic-scoring-sample-scorer", Namespace: "dynamic-scoring-sample-scorer"},
+			},
+		},
 	}
 
 	for _, tt := range tests {

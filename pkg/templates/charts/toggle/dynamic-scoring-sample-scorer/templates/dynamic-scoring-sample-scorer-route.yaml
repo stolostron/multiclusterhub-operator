@@ -1,0 +1,13 @@
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: dynamic-scoring-sample-scorer
+  namespace: '{{ default "dynamic-scoring-sample-scorer" .Values.global.namespace }}'
+spec:
+  host: 'dynamic-scoring-sample-scorer.{{ .Values.hubconfig.ocpIngress }}'
+  port:
+    targetPort: http
+  to:
+    kind: Service
+    name: dynamic-scoring-sample-scorer
+  wildcardPolicy: None
