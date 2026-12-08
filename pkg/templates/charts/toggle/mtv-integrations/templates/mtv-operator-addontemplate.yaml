@@ -5,6 +5,18 @@ metadata:
 spec:
   addonName: mtv-operator
   agentSpec:
+    deleteOption:
+      propagationPolicy: SelectivelyOrphan
+      selectivelyOrphans:
+        orphaningRules:
+        - group: ''
+          name: mtv-integrations
+          namespace: ''
+          resource: namespaces
+        - group: forklift.konveyor.io
+          name: forklift-controller
+          namespace: openshift-mtv
+          resource: forkliftcontrollers
     manifestConfigs:
     - resourceIdentifier:
         group: policy.open-cluster-management.io
@@ -13,8 +25,60 @@ spec:
         resource: operatorpolicies
       updateStrategy:
         type: CreateOnly
+    - resourceIdentifier:
+        group: policy.open-cluster-management.io
+        name: mtv-operator-config
+        namespace: open-cluster-management-policies
+        resource: configurationpolicies
+      updateStrategy:
+        type: CreateOnly
     workload:
       manifests:
+      - apiVersion: rbac.authorization.k8s.io/v1
+        kind: Role
+        metadata:
+          name: mtv-operator-policy-manager
+          namespace: open-cluster-management-policies
+        rules:
+        - apiGroups:
+          - policy.open-cluster-management.io
+          resources:
+          - operatorpolicies
+          - configurationpolicies
+          verbs:
+          - get
+          - list
+          - watch
+          - create
+          - update
+          - patch
+          - delete
+      - apiVersion: rbac.authorization.k8s.io/v1
+        kind: RoleBinding
+        metadata:
+          name: mtv-operator-policy-manager-hosted-binding
+          namespace: open-cluster-management-policies
+        roleRef:
+          apiGroup: rbac.authorization.k8s.io
+          kind: Role
+          name: mtv-operator-policy-manager
+        subjects:
+        - kind: ServiceAccount
+          name: klusterlet-{{ `{{CLUSTER_NAME}}` }}-work-sa
+          namespace: open-cluster-management-{{ `{{CLUSTER_NAME}}` }}
+      - apiVersion: rbac.authorization.k8s.io/v1
+        kind: RoleBinding
+        metadata:
+          name: mtv-operator-policy-manager-binding
+          namespace: open-cluster-management-policies
+        roleRef:
+          apiGroup: rbac.authorization.k8s.io
+          kind: Role
+          name: mtv-operator-policy-manager
+        subjects:
+        - kind: ServiceAccount
+          name: klusterlet-work-sa
+          namespace: open-cluster-management-agent
       - apiVersion: policy.open-cluster-management.io/v1beta1
         kind: OperatorPolicy
         metadata:
@@ -36,18 +100,82 @@ spec:
             sourceNamespace: '{{ .Values.global.mtvOperator.subscription.sourceNamespace }}'
             startingCSV: '{{ .Values.global.mtvOperator.subscription.startingCSV }}'
           upgradeApproval: '{{ .Values.global.mtvOperator.upgradeApproval }}'
-      - apiVersion: forklift.konveyor.io/v1beta1
-        kind: ForkliftController
+      - apiVersion: policy.open-cluster-management.io/v1
+        kind: ConfigurationPolicy
         metadata:
-          name: forklift-controller
-          namespace: openshift-mtv
+          name: mtv-operator-config
+          namespace: open-cluster-management-policies
         spec:
-          feature_ocp_live_migration: 'true'
-          feature_ui_plugin: 'true'
-          feature_validation: 'true'
-          feature_volume_populator: 'true'
-      - apiVersion: v1
-        kind: Namespace
-        metadata:
-          name: mtv-integrations
-        spec: {}
+          evaluationInterval:
+            compliant: 1m
+          object-templates-raw: |
+            {{ `{{MTV_TEMPLATE_START}}` }} $operator := lookup "policy.open-cluster-management.io/v1beta1" "OperatorPolicy" "open-cluster-management-policies" "mtv-operator" }}
+            {{ `{{MTV_TEMPLATE_START}}` }} $operatorReady := false }}
+            {{ `{{MTV_TEMPLATE_START}}` }} with $operator }}
+            {{ `{{MTV_TEMPLATE_START}}` }} if eq .status.compliant "Compliant" }}
+            {{ `{{MTV_TEMPLATE_START}}` }} $operatorReady = true }}
+            {{ `{{MTV_TEMPLATE_START}}` }} end }}
+            {{ `{{MTV_TEMPLATE_START}}` }} end }}
+            {{ `{{MTV_TEMPLATE_START}}` }} if $operatorReady }}
+            {{ `{{MTV_TEMPLATE_START}}` }} $existingFC := lookup "forklift.konveyor.io/v1beta1" "ForkliftController" "openshift-mtv" "forklift-controller" }}
+            - complianceType: musthave
+              objectDefinition:
+                apiVersion: v1
+                kind: Namespace
+                metadata:
+                  name: mtv-integrations
+            - complianceType: musthave
+              objectDefinition:
+                apiVersion: rbac.authorization.k8s.io/v1
+                kind: Role
+                metadata:
+                  labels:
+                    app.kubernetes.io/name: mtv-integrations
+                  name: proxy-cclm-ca-exchange-leases
+                  namespace: mtv-integrations
+                rules:
+                  - apiGroups:
+                      - coordination.k8s.io
+                    resources:
+                      - leases
+                    verbs:
+                      - get
+                      - create
+                      - update
+            - complianceType: musthave
+              objectDefinition:
+                apiVersion: rbac.authorization.k8s.io/v1
+                kind: RoleBinding
+                metadata:
+                  labels:
+                    app.kubernetes.io/name: mtv-integrations
+                  name: proxy-cclm-ca-exchange-leases
+                  namespace: mtv-integrations
+                roleRef:
+                  apiGroup: rbac.authorization.k8s.io
+                  kind: Role
+                  name: proxy-cclm-ca-exchange-leases
+                subjects:
+                  - kind: ServiceAccount
+                    name: mtv-integrations-manager
+                    namespace: 'open-cluster-management'
+            - complianceType: musthave
+              objectDefinition:
+                apiVersion: forklift.konveyor.io/v1beta1
+                kind: ForkliftController
+                metadata:
+                  name: forklift-controller
+                  namespace: openshift-mtv
+            {{ `{{MTV_TEMPLATE_START}}` }} if not $existingFC }}
+                spec:
+                  feature_ocp_live_migration: 'true'
+                  feature_ui_plugin: 'true'
+                  feature_validation: 'true'
+                  feature_volume_populator: 'true'
+            {{ `{{MTV_TEMPLATE_START}}` }} end }}
+            {{ `{{MTV_TEMPLATE_START}}` }} else }}
+            []
+            {{ `{{MTV_TEMPLATE_START}}` }} end }}
+          pruneObjectBehavior: None
+          remediationAction: enforce
+          severity: low
