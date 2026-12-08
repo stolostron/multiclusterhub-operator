@@ -2131,6 +2131,10 @@ spec:
                   value: image-registry.openshift-image-registry.svc:5000/open-cluster-management/postgresql_13:latest
                 - name: OPERAND_IMAGE_MEMCACHED
                   value: image-registry.openshift-image-registry.svc:5000/open-cluster-management/memcached:latest
+                - name: OPERAND_IMAGE_OAUTH_PROXY_415_AND_BELOW
+                  value: image-registry.openshift-image-registry.svc:5000/open-cluster-management/oauth_proxy_415_and_below:latest
+                - name: OPERAND_IMAGE_OAUTH_PROXY_416_AND_UP
+                  value: image-registry.openshift-image-registry.svc:5000/open-cluster-management/oauth_proxy_416_and_up:latest
                 - name: OPERAND_IMAGE_OSE_KUBE_RBAC_PROXY
                   value: image-registry.openshift-image-registry.svc:5000/open-cluster-management/ose_kube_rbac_proxy:latest
                 - name: OPERAND_IMAGE_VOLSYNC
@@ -2312,7 +2316,9 @@ spec:
     image: image-registry.openshift-image-registry.svc:5000/open-cluster-management/postgresql_13:latest
   - name: memcached
     image: image-registry.openshift-image-registry.svc:5000/open-cluster-management/memcached:latest
+  - name: oauth_proxy_415_and_below
+    image: image-registry.openshift-image-registry.svc:5000/open-cluster-management/oauth_proxy_415_and_below:latest
+  - name: oauth_proxy_416_and_up
+    image: image-registry.openshift-image-registry.svc:5000/open-cluster-management/oauth_proxy_416_and_up:latest
   - name: ose_kube_rbac_proxy
     image: image-registry.openshift-image-registry.svc:5000/open-cluster-management/ose_kube_rbac_proxy:latest
-  - name: volsync
-    image: image-registry.openshift-image-registry.svc:5000/open-cluster-management/volsync:latest
