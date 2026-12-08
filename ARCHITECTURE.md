@@ -70,8 +70,13 @@ NetworkPolicies).
 Defaulting and validating webhooks handle annotation migration, block
 deletion when protected resources exist (e.g. `MultiClusterObservability`,
 `DiscoveryConfig`, `AgentServiceConfig`), and validate component names.
-Webhook server TLS is configured dynamically from the OpenShift APIServer's
-TLS profile.
+Webhook server TLS is configured at operator startup from the OpenShift
+APIServer's TLS profile. TLS groups are applied only when `TLSGroupPreferences`
+is enabled for the desired OpenShift payload version and the selected profile
+provides groups; unknown gate status and custom profiles with omitted groups
+preserve Go's TLS defaults. See
+[`docs/tls-group-preferences.md`](docs/tls-group-preferences.md) for profile
+selection, FIPS handling, and validation details.
 
 ## Data / Control Flow
 

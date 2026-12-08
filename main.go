@@ -231,8 +231,15 @@ func main() {
 		os.Exit(1)
 	}
 
+	// TLS groups are only honored when the OpenShift feature gate is enabled for
+	// the desired payload version. Unknown gate status preserves Go's defaults.
+	tlsGroupPreferencesEnabled, err := utils.TLSGroupPreferencesEnabled(ctx, uncachedClient)
+	if err != nil {
+		setupLog.Error(err, "unable to determine TLSGroupPreferences feature gate, using Go TLS group defaults")
+	}
+
 	// Get TLS configuration from OpenShift APIServer profile
-	tlsProfile, err := utils.GetAPIServerTLSProfile(ctx, uncachedClient)
+	tlsProfile, profileGroupsConfigured, err := utils.GetAPIServerTLSProfileWithGroups(ctx, uncachedClient)
 	if err != nil {
 		setupLog.Error(err, "unable to get APIServer TLS profile, using default TLS 1.2")
 		// Continue with default if we can't get the profile
@@ -253,21 +260,34 @@ func main() {
 				"DHE-RSA-AES256-GCM-SHA384",
 			},
 		}
+		profileGroupsConfigured = false
 	}
 
-	minTLSVersion := utils.ConvertTLSVersion(tlsProfile.MinTLSVersion)
-	cipherSuites := utils.ConvertCipherSuites(tlsProfile.Ciphers)
-	setupLog.Info("Configuring webhook server TLS", "minTLSVersion", tlsProfile.MinTLSVersion, "numericValue", minTLSVersion, "cipherCount", len(cipherSuites))
+	groupsConfigured := tlsGroupPreferencesEnabled && profileGroupsConfigured
+	webhookTLSConfig, unsupportedGroups, err := utils.TLSConfigFromProfile(tlsProfile, groupsConfigured)
+	if err != nil {
+		setupLog.Error(err, "unable to configure webhook TLS groups")
+		os.Exit(1)
+	}
+	if len(unsupportedGroups) > 0 {
+		setupLog.Info("Ignoring unsupported or FIPS-incompatible TLS groups", "groups", unsupportedGroups)
+	}
+	setupLog.Info("Configuring webhook server TLS",
+		"minTLSVersion", tlsProfile.MinTLSVersion,
+		"numericValue", webhookTLSConfig.MinVersion,
+		"cipherCount", len(webhookTLSConfig.CipherSuites),
+		"groupCount", len(webhookTLSConfig.CurvePreferences))
 
-	// Configure webhook server with dynamic TLS settings from OpenShift
+	// Configure webhook server with OpenShift TLS settings captured at startup.
 	mgrOptions.WebhookServer = webhook.NewServer(webhook.Options{
 		Port: 9443,
 		TLSOpts: []func(*tls.Config){func(config *tls.Config) {
-			config.MinVersion = minTLSVersion
-			// Only set CipherSuites for TLS ≤ 1.2
-			// TLS 1.3 cipher suites are managed automatically by Go
-			if minTLSVersion < tls.VersionTLS13 && len(cipherSuites) > 0 {
-				config.CipherSuites = cipherSuites
+			config.MinVersion = webhookTLSConfig.MinVersion
+			if len(webhookTLSConfig.CipherSuites) > 0 {
+				config.CipherSuites = webhookTLSConfig.CipherSuites
+			}
+			if len(webhookTLSConfig.CurvePreferences) > 0 {
+				config.CurvePreferences = webhookTLSConfig.CurvePreferences
 			}
 		}},
 	})
