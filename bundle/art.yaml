@@ -23,9 +23,12 @@ external-images:
 - name: memcached
   search: "image-registry.openshift-image-registry.svc:5000/open-cluster-management/memcached:latest"
   replace: "registry.redhat.io/rhel9/memcached:latest"
+- name: oauth_proxy_415_and_below
+  search: "image-registry.openshift-image-registry.svc:5000/open-cluster-management/oauth_proxy_415_and_below:latest"
+  replace: "registry.redhat.io/openshift4/ose-oauth-proxy-rhel9:v4.15.0-202611050956.p2.g75df173.assembly.stream.el9"
+- name: oauth_proxy_416_and_up
+  search: "image-registry.openshift-image-registry.svc:5000/open-cluster-management/oauth_proxy_416_and_up:latest"
+  replace: "registry.redhat.io/openshift4/ose-oauth-proxy-rhel9:v4.16.0-202611200935.p2.gf2ee9f6.assembly.stream.el9"
 - name: ose_kube_rbac_proxy
   search: "image-registry.openshift-image-registry.svc:5000/open-cluster-management/ose_kube_rbac_proxy:latest"
   replace: "registry.redhat.io/openshift4/ose-kube-rbac-proxy-rhel9:v4.16.0-202611200935.p2.gc38f473.assembly.stream.el9"
-- name: volsync
-  search: "image-registry.openshift-image-registry.svc:5000/open-cluster-management/volsync:latest"
-  replace: "registry.redhat.io/rhacm2/volsync-rhel9:v0.15"
