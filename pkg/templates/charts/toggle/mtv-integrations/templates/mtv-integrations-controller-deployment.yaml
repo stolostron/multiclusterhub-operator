@@ -85,6 +85,9 @@ spec:
         - containerPort: 8082
           name: advisor-http
           protocol: TCP
+        - containerPort: 8443
+          name: advisor-https
+          protocol: TCP
         readinessProbe:
           httpGet:
             path: /readyz
@@ -109,6 +112,9 @@ spec:
           readOnly: true
         - mountPath: /var/run/secrets/service-ca
           name: service-ca
+          readOnly: true
+        - mountPath: /tmp/advisor-server/serving-certs
+          name: advisor-cert
           readOnly: true
       hostIPC: false
       hostNetwork: false
@@ -146,3 +152,7 @@ spec:
       - configMap:
           name: mtv-integrations-service-ca
         name: service-ca
+      - name: advisor-cert
+        secret:
+          defaultMode: 420
+          secretName: mtv-advisor-service-cert
