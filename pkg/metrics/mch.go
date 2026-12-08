@@ -53,6 +53,14 @@ const (
 	// MCEVersionCompliantMetricName is the name of the gauge that reports whether
 	// the MCE version is compliant with the required channel.
 	MCEVersionCompliantMetricName = "acm_mch_mce_version_compliant"
+
+	// ComponentLastTransitionTimestampMetricName is the name of the gauge that
+	// reports the Unix epoch of the last status transition for each MCH component.
+	ComponentLastTransitionTimestampMetricName = "acm_mch_component_last_transition_timestamp_seconds"
+
+	// ConditionLastTransitionTimestampMetricName is the name of the gauge that
+	// reports the Unix epoch of the last status transition for each MCH condition type.
+	ConditionLastTransitionTimestampMetricName = "acm_mch_condition_last_transition_timestamp_seconds"
 )
 
 // allHubPhases lists every phase a MultiClusterHub can report. Publishing a
@@ -155,6 +163,28 @@ var mchMCEVersionCompliant = prometheus.NewGaugeVec(
 	[]string{"namespace", "name", "required_channel", "current_mce_version"},
 )
 
+// mchComponentLastTransitionTS is the acm_mch_component_last_transition_timestamp_seconds
+// gauge. It reports the Unix epoch (float64) of the last status transition for each
+// component in the MultiClusterHub status.
+var mchComponentLastTransitionTS = prometheus.NewGaugeVec(
+	prometheus.GaugeOpts{
+		Name: ComponentLastTransitionTimestampMetricName,
+		Help: "Unix timestamp of the last status transition for each MultiClusterHub component.",
+	},
+	[]string{"namespace", "name", "component", "kind"},
+)
+
+// mchConditionLastTransitionTS is the acm_mch_condition_last_transition_timestamp_seconds
+// gauge. It reports the Unix epoch (float64) of the last status transition for each
+// condition type in the MultiClusterHub status.
+var mchConditionLastTransitionTS = prometheus.NewGaugeVec(
+	prometheus.GaugeOpts{
+		Name: ConditionLastTransitionTimestampMetricName,
+		Help: "Unix timestamp of the last status transition for each MultiClusterHub condition type.",
+	},
+	[]string{"namespace", "name", "condition"},
+)
+
 // versionInfoLabels tracks the previously published version-info label set so
 // stale series with old version labels can be cleaned up when versions change.
 type versionInfoLabels struct {
@@ -176,6 +206,14 @@ type componentConditionSeries struct {
 	component string
 	kind      string
 	condition string
+}
+
+// componentTSKey identifies a single component-last-transition-timestamp series
+// for a hub. Tracking the label set lets stale series be removed when a component
+// is disabled, paused, or removed.
+type componentTSKey struct {
+	component string
+	kind      string
 }
 
 // mchMetricsMu serializes updates to every MultiClusterHub metric family and to the
@@ -230,6 +268,16 @@ var publishedUpgradeAvailable = map[string]bool{}
 // so stale series with old channel/version labels can be cleaned up.
 var publishedMCECompliant = map[string]*mceCompliantLabels{}
 
+// publishedComponentLastTransitionTS tracks the previously published component
+// last-transition timestamps for each hub so stale series can be removed when a
+// component is disabled, paused, or removed.
+var publishedComponentLastTransitionTS = map[string]map[componentTSKey]float64{}
+
+// publishedConditionLastTransitionTS tracks the previously published condition
+// last-transition timestamps for each hub so stale series can be removed when a
+// condition type is stripped (e.g. Progressing/Complete removed during termination).
+var publishedConditionLastTransitionTS = map[string]map[string]float64{}
+
 func init() {
 	ctrlmetrics.Registry.MustRegister(mchPhase)
 	ctrlmetrics.Registry.MustRegister(mchComponentCondition)
@@ -239,6 +287,8 @@ func init() {
 	ctrlmetrics.Registry.MustRegister(mchVersionInfo)
 	ctrlmetrics.Registry.MustRegister(mchUpgradeAvailable)
 	ctrlmetrics.Registry.MustRegister(mchMCEVersionCompliant)
+	ctrlmetrics.Registry.MustRegister(mchComponentLastTransitionTS)
+	ctrlmetrics.Registry.MustRegister(mchConditionLastTransitionTS)
 }
 
 // SetMCHPhase publishes the phase of the given MultiClusterHub, reporting 1 for
@@ -534,6 +584,111 @@ func SetMCHMCEVersionCompliant(namespace, name string, compliance *operatorsv1.M
 	return changed
 }
 
+// SetMCHComponentLastTransitionTS publishes the Unix epoch of the last status
+// transition for each component in the MultiClusterHub status. Series for
+// components that are no longer present (disabled or paused hub yields an empty
+// Components map) are removed. Components with a zero LastTransitionTime are
+// skipped so the gauge never carries a misleading value. It reports whether any
+// published series changed, so callers can log transitions instead of every update.
+func SetMCHComponentLastTransitionTS(namespace, name string, components map[string]operatorsv1.StatusCondition) bool {
+	mchMetricsMu.Lock()
+	defer mchMetricsMu.Unlock()
+
+	key := hubMetricKey(namespace, name)
+
+	desired := make(map[componentTSKey]float64, len(components))
+	for componentName, component := range components {
+		compName := component.Name
+		if compName == "" {
+			compName = componentName
+		}
+		if component.LastTransitionTime.IsZero() {
+			continue
+		}
+		k := componentTSKey{component: compName, kind: component.Kind}
+		desired[k] = float64(component.LastTransitionTime.Unix())
+	}
+
+	changed := false
+	previous := publishedComponentLastTransitionTS[key]
+
+	// Remove stale series for components no longer present.
+	for k := range previous {
+		if _, ok := desired[k]; !ok {
+			mchComponentLastTransitionTS.DeleteLabelValues(namespace, name, k.component, k.kind)
+			changed = true
+		}
+	}
+
+	// Publish desired series and detect value changes.
+	for k, ts := range desired {
+		if prevTS, ok := previous[k]; !ok || prevTS != ts {
+			changed = true
+		}
+		mchComponentLastTransitionTS.WithLabelValues(namespace, name, k.component, k.kind).Set(ts)
+	}
+
+	if len(desired) == 0 {
+		delete(publishedComponentLastTransitionTS, key)
+	} else {
+		publishedComponentLastTransitionTS[key] = desired
+	}
+
+	return changed
+}
+
+// SetMCHConditionLastTransitionTS publishes the Unix epoch of the last status
+// transition for each condition type in the MultiClusterHub status. Series for
+// condition types that no longer exist (e.g. Progressing/Complete stripped during
+// termination) are removed. Conditions with a zero LastTransitionTime or an empty
+// Type are skipped. It reports whether any published series changed, so callers
+// can log transitions instead of every update.
+func SetMCHConditionLastTransitionTS(namespace, name string, conditions []operatorsv1.HubCondition) bool {
+	mchMetricsMu.Lock()
+	defer mchMetricsMu.Unlock()
+
+	key := hubMetricKey(namespace, name)
+
+	desired := make(map[string]float64, len(conditions))
+	for i := range conditions {
+		condType := string(conditions[i].Type)
+		if condType == "" {
+			continue
+		}
+		if conditions[i].LastTransitionTime.IsZero() {
+			continue
+		}
+		desired[condType] = float64(conditions[i].LastTransitionTime.Unix())
+	}
+
+	changed := false
+	previous := publishedConditionLastTransitionTS[key]
+
+	// Remove stale series for condition types no longer present.
+	for condType := range previous {
+		if _, ok := desired[condType]; !ok {
+			mchConditionLastTransitionTS.DeleteLabelValues(namespace, name, condType)
+			changed = true
+		}
+	}
+
+	// Publish desired series and detect value changes.
+	for condType, ts := range desired {
+		if prevTS, ok := previous[condType]; !ok || prevTS != ts {
+			changed = true
+		}
+		mchConditionLastTransitionTS.WithLabelValues(namespace, name, condType).Set(ts)
+	}
+
+	if len(desired) == 0 {
+		delete(publishedConditionLastTransitionTS, key)
+	} else {
+		publishedConditionLastTransitionTS[key] = desired
+	}
+
+	return changed
+}
+
 // DeleteMCHMetrics removes every metric series belonging to the given
 // MultiClusterHub so that a deleted hub does not leave stale series behind.
 // All MultiClusterHub-scoped metrics must be cleaned up here so callers only
@@ -552,9 +707,12 @@ func DeleteMCHMetrics(namespace, name string) bool {
 	_, versionInfoExisted := publishedVersionInfo[key]
 	_, upgradeAvailableExisted := publishedUpgradeAvailable[key]
 	_, mceCompliantExisted := publishedMCECompliant[key]
+	_, componentTSExisted := publishedComponentLastTransitionTS[key]
+	_, conditionTSExisted := publishedConditionLastTransitionTS[key]
 	existed := phaseExisted || conditionsExisted || enabledExisted ||
 		phaseTransitionExisted || lastReconcileExisted ||
-		versionInfoExisted || upgradeAvailableExisted || mceCompliantExisted
+		versionInfoExisted || upgradeAvailableExisted || mceCompliantExisted ||
+		componentTSExisted || conditionTSExisted
 
 	delete(unknownPhases, key)
 	delete(publishedPhases, key)
@@ -565,6 +723,8 @@ func DeleteMCHMetrics(namespace, name string) bool {
 	delete(publishedVersionInfo, key)
 	delete(publishedUpgradeAvailable, key)
 	delete(publishedMCECompliant, key)
+	delete(publishedComponentLastTransitionTS, key)
+	delete(publishedConditionLastTransitionTS, key)
 	partialLabels := prometheus.Labels{
 		"namespace": namespace,
 		"name":      name,
@@ -577,6 +737,8 @@ func DeleteMCHMetrics(namespace, name string) bool {
 	mchVersionInfo.DeletePartialMatch(partialLabels)
 	mchUpgradeAvailable.DeletePartialMatch(partialLabels)
 	mchMCEVersionCompliant.DeletePartialMatch(partialLabels)
+	mchComponentLastTransitionTS.DeletePartialMatch(partialLabels)
+	mchConditionLastTransitionTS.DeletePartialMatch(partialLabels)
 	return existed
 }
 
