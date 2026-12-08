@@ -1,22 +1,18 @@
-
-# Source: dynamic-scoring-sample-scorer/templates/12-dynamicscorer-minimum.yaml
 apiVersion: dynamic-scoring.open-cluster-management.io/v1alpha1
 kind: DynamicScorer
 metadata:
   name: dynamic-scoring-sample-scorer-minimum
-  namespace: '{{ default "dynamic-scoring-sample-scorer" .Values.global.namespace }}'
+  namespace: open-cluster-management-dsf
 spec:
-  description: A Dynamic Scoring sample scorer for minimum cluster CPU idle
-  configURL: "http://dynamic-scoring-sample-scorer.{{ .Values.hubconfig.ocpIngress }}/minimum/config"
   configSyncMode: Full
+  configURL: http://dynamic-scoring-sample-scorer.{{ .Values.hubconfig.ocpIngress }}/minimum/config
+  description: A Dynamic Scoring sample scorer for minimum cluster CPU idle
   location: Internal
   scoreDestination: AddOnPlacementScore
-  scoreDimensionFormat: "${scoreName}"
+  scoreDimensionFormat: ${scoreName}
   source:
-    # The API supplies the query and scoring endpoint; the host and auth are
-    # deployment-specific and shared by the managed clusters selected by DSF.
-    host: "https://prometheus-k8s.openshift-monitoring.svc.cluster.local:9091"
     auth:
       tokenSecretRef:
-        name: dynamic-scoring-agent-token
         key: token
+        name: dynamic-scoring-agent-token
+    host: https://prometheus-k8s.openshift-monitoring.svc.cluster.local:9091

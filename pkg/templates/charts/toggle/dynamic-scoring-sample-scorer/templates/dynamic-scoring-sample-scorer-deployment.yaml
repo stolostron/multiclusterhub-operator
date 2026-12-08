@@ -4,6 +4,7 @@ metadata:
   labels:
     app: dynamic-scoring-sample-scorer
   name: dynamic-scoring-sample-scorer
+  namespace: open-cluster-management-dsf
 spec:
   replicas: 1
   selector:

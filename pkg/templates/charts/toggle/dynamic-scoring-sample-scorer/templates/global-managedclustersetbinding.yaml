@@ -2,6 +2,6 @@ apiVersion: cluster.open-cluster-management.io/v1beta2
 kind: ManagedClusterSetBinding
 metadata:
   name: global
-  namespace: '{{ default "dynamic-scoring-sample-scorer" .Values.global.namespace }}'
+  namespace: open-cluster-management-dsf
 spec:
   clusterSet: global

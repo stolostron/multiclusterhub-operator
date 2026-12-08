@@ -1,6 +1,4 @@
-
-# Source: dynamic-scoring-sample-scorer/templates/00-hub-dynamic-scoring-sample-scorer.yaml
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: dynamic-scoring-sample-scorer
+  name: open-cluster-management-dsf

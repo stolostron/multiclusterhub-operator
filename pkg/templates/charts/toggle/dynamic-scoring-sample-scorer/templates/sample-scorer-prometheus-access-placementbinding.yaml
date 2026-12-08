@@ -1,15 +1,13 @@
-
-# Source: dynamic-scoring-sample-scorer/templates/22-dynamic-scoring-sample-scorer-placementbinding.yaml
 apiVersion: policy.open-cluster-management.io/v1
 kind: PlacementBinding
 metadata:
   name: sample-scorer-prometheus-access
-  namespace: dynamic-scoring-sample-scorer
+  namespace: open-cluster-management-dsf
 placementRef:
-  name: dynamic-scoring-sample-scorer-spokes
-  kind: Placement
   apiGroup: cluster.open-cluster-management.io
+  kind: Placement
+  name: dynamic-scoring-sample-scorer-spokes
 subjects:
-  - name: sample-scorer-prometheus-access
-    kind: Policy
-    apiGroup: policy.open-cluster-management.io
+- apiGroup: policy.open-cluster-management.io
+  kind: Policy
+  name: sample-scorer-prometheus-access

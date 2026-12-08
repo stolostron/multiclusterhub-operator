@@ -491,8 +491,8 @@ func Test_GetDeploymentsForStatus(t *testing.T) {
 			stsEnabled: false,
 			want:       23,
 			mustContain: []types.NamespacedName{
-				{Name: "dynamic-scoring-framework-controller", Namespace: ""},
-				{Name: "dynamic-scoring-addon-controller", Namespace: ""},
+				{Name: "dynamic-scoring-framework-controller", Namespace: DynamicScoringNamespace},
+				{Name: "dynamic-scoring-addon-controller", Namespace: DynamicScoringNamespace},
 			},
 		},
 		{
@@ -512,7 +512,7 @@ func Test_GetDeploymentsForStatus(t *testing.T) {
 			stsEnabled: false,
 			want:       22,
 			mustContain: []types.NamespacedName{
-				{Name: "dynamic-scoring-sample-scorer", Namespace: "dynamic-scoring-sample-scorer"},
+				{Name: "dynamic-scoring-sample-scorer", Namespace: DynamicScoringNamespace},
 			},
 		},
 	}

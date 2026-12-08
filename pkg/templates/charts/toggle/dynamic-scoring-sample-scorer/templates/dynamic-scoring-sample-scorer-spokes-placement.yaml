@@ -2,7 +2,7 @@ apiVersion: cluster.open-cluster-management.io/v1beta1
 kind: Placement
 metadata:
   name: dynamic-scoring-sample-scorer-spokes
-  namespace: '{{ default "dynamic-scoring-sample-scorer" .Values.global.namespace }}'
+  namespace: open-cluster-management-dsf
 spec:
   clusterSets:
   - global

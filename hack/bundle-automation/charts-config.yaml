@@ -24,6 +24,13 @@ components:
         # open-cluster-management-global-set namespace, and drop the now
         # unreferenced chart-owned templates.
         useGlobalSetPlacement: true
+        # Installs into a dedicated namespace rather than tracking MCH's own
+        # install namespace. MCH always sets .Values.global.namespace, so the
+        # upstream chart's `default(...)` fallback to its own namespace
+        # literal is never actually reachable; fixed-namespace bypasses that
+        # templating and hardcodes the literal instead. Shared with
+        # dynamic-scoring-sample-scorer, which depends on this chart.
+        fixed-namespace: "open-cluster-management-dsf"
   - repo_name: "dynamic-scoring-sample-scorer"
     github_ref: "https://github.com/stolostron/dynamic-scoring-sample-scorer.git"
     branch: "release-5.1"
@@ -38,6 +45,9 @@ components:
           - "pullSecretOverride"
         skipRBACOverrides: true
         escape-template-variables: []
+        # Shares dynamic-scoring-framework's dedicated namespace (see that
+        # entry's comment for why `default(...)` templating cannot work here).
+        fixed-namespace: "open-cluster-management-dsf"
   - repo_name: "mtv-integrations"
     github_ref: "https://github.com/stolostron/mtv-integrations.git"
     branch: "release-5.1"

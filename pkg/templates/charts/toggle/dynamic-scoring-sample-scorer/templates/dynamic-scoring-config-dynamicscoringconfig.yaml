@@ -1,15 +1,11 @@
-
-# Source: dynamic-scoring-sample-scorer/templates/11-dynamicscoringconfig.yaml
 apiVersion: dynamic-scoring.open-cluster-management.io/v1alpha1
 kind: DynamicScoringConfig
 metadata:
   name: dynamic-scoring-config
-  namespace: '{{ default "dynamic-scoring-sample-scorer" .Values.global.namespace }}'
+  namespace: open-cluster-management-dsf
 spec:
   masks:
-    # Current DSF behavior is all managed clusters except explicit masks.
-    # This excludes the hub; it does not make scorer distribution match the Placement.
-    - clusterName: local-cluster
-      scoreName: sample_cpu_idle_average
-    - clusterName: local-cluster
-      scoreName: sample_cpu_idle_minimum
+  - clusterName: local-cluster
+    scoreName: sample_cpu_idle_average
+  - clusterName: local-cluster
+    scoreName: sample_cpu_idle_minimum
