@@ -1,11 +1,16 @@
-# Placeholder overrides used only by the local chart-generation 'helm
+# Placeholder override used only by the local chart-generation 'helm
 # template' dry run (see generate-charts.py:updateValues). This chart's
-# templates call `required` on global.namespace and
-# hubconfig.clusterIngressDomain, which the source chart's own values.yaml
-# leaves as empty strings pending real values from MCH. MCH supplies the
-# real values for both keys at install time (pkg/rendering/renderer.go), so
-# these placeholders only need to satisfy generation-time templating.
-global:
-  namespace: PLACEHOLDER_NAMESPACE
+# templates call `required` on hubconfig.ocpIngress, which the source
+# chart's own values.yaml leaves as an empty string pending the real value
+# from MCH. MCH already natively supplies hubconfig.ocpIngress at install
+# time (pkg/rendering/renderer.go), so this placeholder only needs to
+# satisfy generation-time templating.
+#
+# Earlier versions of the upstream chart required hubconfig.clusterIngressDomain
+# (a backplane-operator/MCE-specific key name) and global.namespace; both
+# have since been dropped by the upstream chart in favor of MCH's own
+# hubconfig.ocpIngress and the chart's own dynamicScoringSampleScorer.namespace
+# value (default: open-cluster-management-dsf, matching this repo's
+# fixed-namespace setting), so neither placeholder is needed here anymore.
 hubconfig:
-  clusterIngressDomain: apps.example.com
+  ocpIngress: apps.example.com

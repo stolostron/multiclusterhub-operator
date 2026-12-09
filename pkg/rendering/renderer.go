@@ -494,8 +494,6 @@ func injectValuesOverrides(values *Values, mch *v1.MultiClusterHub, images map[s
 
 	values.HubConfig.OCPIngress = os.Getenv("INGRESS_DOMAIN")
 
-	values.HubConfig.ClusterIngressDomain = os.Getenv("INGRESS_DOMAIN")
-
 	values.Global.BaseDomain = os.Getenv("INGRESS_DOMAIN")
 
 	values.Global.APIUrl = os.Getenv("API_URL")
