@@ -2137,8 +2137,6 @@ spec:
                   value: image-registry.openshift-image-registry.svc:5000/open-cluster-management/oauth_proxy_416_and_up:latest
                 - name: OPERAND_IMAGE_OSE_KUBE_RBAC_PROXY
                   value: image-registry.openshift-image-registry.svc:5000/open-cluster-management/ose_kube_rbac_proxy:latest
-                - name: OPERAND_IMAGE_VOLSYNC
-                  value: image-registry.openshift-image-registry.svc:5000/open-cluster-management/volsync:latest
                 - name: OPERATOR_VERSION
                   value: "2.11.15"
                 - name: OPERATOR_PACKAGE
