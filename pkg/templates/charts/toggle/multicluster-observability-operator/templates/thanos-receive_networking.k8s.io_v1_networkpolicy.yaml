@@ -28,6 +28,10 @@ spec:
           app.kubernetes.io/instance: observability
           app.kubernetes.io/name: observatorium-api
           app.kubernetes.io/part-of: observatorium
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/component: metrics-inspector
+          app.kubernetes.io/name: observability-metrics-inspector
     ports:
     - port: 19291
       protocol: TCP
