@@ -214,7 +214,7 @@ spec:
                   value: '{{ `{{OLM_SUBSCRIPTION_SOURCE_NAMESPACE}}` }}'
                 - name: OLM_SUBSCRIPTION_INSTALL_PLAN_APPROVAL
                   value: '{{ `{{OLM_SUBSCRIPTION_INSTALL_PLAN_APPROVAL}}` }}'
-                image: '{{ .Values.global.imageOverrides.multicloud_integrations }}'
+                image: '{{ `{{CONTROLLER_IMAGE}}` }}'
                 imagePullPolicy: IfNotPresent
                 name: cleanup
               restartPolicy: Never
@@ -307,7 +307,7 @@ spec:
                   value: '{{ `{{OLM_SUBSCRIPTION_SOURCE_NAMESPACE}}` }}'
                 - name: OLM_SUBSCRIPTION_INSTALL_PLAN_APPROVAL
                   value: '{{ `{{OLM_SUBSCRIPTION_INSTALL_PLAN_APPROVAL}}` }}'
-                image: '{{ .Values.global.imageOverrides.multicloud_integrations }}'
+                image: '{{ `{{CONTROLLER_IMAGE}}` }}'
                 imagePullPolicy: IfNotPresent
                 name: gitops-addon
                 securityContext:
