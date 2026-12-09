@@ -231,66 +231,11 @@ func main() {
 		os.Exit(1)
 	}
 
-	// TLS groups are only honored when the OpenShift feature gate is enabled for
-	// the desired payload version. Unknown gate status preserves Go's defaults.
-	tlsGroupPreferencesEnabled, err := utils.TLSGroupPreferencesEnabled(ctx, uncachedClient)
-	if err != nil {
-		setupLog.Error(err, "unable to determine TLSGroupPreferences feature gate, using Go TLS group defaults")
-	}
-
-	// Get TLS configuration from OpenShift APIServer profile
-	tlsProfile, profileGroupsConfigured, err := utils.GetAPIServerTLSProfileWithGroups(ctx, uncachedClient)
-	if err != nil {
-		setupLog.Error(err, "unable to get APIServer TLS profile, using default TLS 1.2")
-		// Continue with default if we can't get the profile
-		// Use Intermediate profile ciphers as secure default for TLS 1.2
-		tlsProfile = &configv1.TLSProfileSpec{
-			MinTLSVersion: configv1.VersionTLS12,
-			Ciphers: []string{
-				"TLS_AES_128_GCM_SHA256",
-				"TLS_AES_256_GCM_SHA384",
-				"TLS_CHACHA20_POLY1305_SHA256",
-				"ECDHE-ECDSA-AES128-GCM-SHA256",
-				"ECDHE-RSA-AES128-GCM-SHA256",
-				"ECDHE-ECDSA-AES256-GCM-SHA384",
-				"ECDHE-RSA-AES256-GCM-SHA384",
-				"ECDHE-ECDSA-CHACHA20-POLY1305",
-				"ECDHE-RSA-CHACHA20-POLY1305",
-				"DHE-RSA-AES128-GCM-SHA256",
-				"DHE-RSA-AES256-GCM-SHA384",
-			},
-		}
-		profileGroupsConfigured = false
-	}
-
-	groupsConfigured := tlsGroupPreferencesEnabled && profileGroupsConfigured
-	webhookTLSConfig, unsupportedGroups, err := utils.TLSConfigFromProfile(tlsProfile, groupsConfigured)
-	if err != nil {
-		setupLog.Error(err, "unable to configure webhook TLS groups")
+	webhooksEnabled := os.Getenv("ENABLE_WEBHOOKS") != "false"
+	if err := configureWebhookServerTLS(ctx, uncachedClient, &mgrOptions, webhooksEnabled); err != nil {
+		setupLog.Error(err, "unable to configure webhook server TLS")
 		os.Exit(1)
 	}
-	if len(unsupportedGroups) > 0 {
-		setupLog.Info("Ignoring unsupported or FIPS-incompatible TLS groups", "groups", unsupportedGroups)
-	}
-	setupLog.Info("Configuring webhook server TLS",
-		"minTLSVersion", tlsProfile.MinTLSVersion,
-		"numericValue", webhookTLSConfig.MinVersion,
-		"cipherCount", len(webhookTLSConfig.CipherSuites),
-		"groupCount", len(webhookTLSConfig.CurvePreferences))
-
-	// Configure webhook server with OpenShift TLS settings captured at startup.
-	mgrOptions.WebhookServer = webhook.NewServer(webhook.Options{
-		Port: 9443,
-		TLSOpts: []func(*tls.Config){func(config *tls.Config) {
-			config.MinVersion = webhookTLSConfig.MinVersion
-			if len(webhookTLSConfig.CipherSuites) > 0 {
-				config.CipherSuites = webhookTLSConfig.CipherSuites
-			}
-			if len(webhookTLSConfig.CurvePreferences) > 0 {
-				config.CurvePreferences = webhookTLSConfig.CurvePreferences
-			}
-		}},
-	})
 
 	mgr, err := ctrl.NewManager(ctrl.GetConfigOrDie(), mgrOptions)
 	if err != nil {
@@ -392,7 +337,7 @@ func main() {
 		os.Exit(1)
 	}
 
-	if os.Getenv("ENABLE_WEBHOOKS") != "false" {
+	if webhooksEnabled {
 		// https://book.kubebuilder.io/cronjob-tutorial/running.html#running-webhooks-locally, https://book.kubebuilder.io/multiversion-tutorial/webhooks.html#and-maingo
 		if err = ensureWebhooks(uncachedClient); err != nil {
 			setupLog.Error(err, "unable to ensure webhook", "webhook", "MultiClusterHub")
@@ -436,6 +381,73 @@ func main() {
 		setupLog.Error(err, "problem running manager")
 		os.Exit(1)
 	}
+}
+
+func configureWebhookServerTLS(ctx context.Context, cl client.Client, mgrOptions *ctrl.Options, webhooksEnabled bool) error {
+	if !webhooksEnabled {
+		return nil
+	}
+
+	// TLS groups are only honored when the OpenShift feature gate is enabled for
+	// the desired payload version. Unknown gate status preserves Go's defaults.
+	tlsGroupPreferencesEnabled, err := utils.TLSGroupPreferencesEnabled(ctx, cl)
+	if err != nil {
+		setupLog.Error(err, "unable to determine TLSGroupPreferences feature gate, using Go TLS group defaults")
+	}
+
+	// Get TLS configuration from OpenShift APIServer profile
+	tlsProfile, profileGroupsConfigured, err := utils.GetAPIServerTLSProfileWithGroups(ctx, cl)
+	if err != nil {
+		setupLog.Error(err, "unable to get APIServer TLS profile, using default TLS 1.2")
+		// Continue with default if we can't get the profile
+		// Use Intermediate profile ciphers as secure default for TLS 1.2
+		tlsProfile = &configv1.TLSProfileSpec{
+			MinTLSVersion: configv1.VersionTLS12,
+			Ciphers: []string{
+				"TLS_AES_128_GCM_SHA256",
+				"TLS_AES_256_GCM_SHA384",
+				"TLS_CHACHA20_POLY1305_SHA256",
+				"ECDHE-ECDSA-AES128-GCM-SHA256",
+				"ECDHE-RSA-AES128-GCM-SHA256",
+				"ECDHE-ECDSA-AES256-GCM-SHA384",
+				"ECDHE-RSA-AES256-GCM-SHA384",
+				"ECDHE-ECDSA-CHACHA20-POLY1305",
+				"ECDHE-RSA-CHACHA20-POLY1305",
+				"DHE-RSA-AES128-GCM-SHA256",
+				"DHE-RSA-AES256-GCM-SHA384",
+			},
+		}
+		profileGroupsConfigured = false
+	}
+
+	groupsConfigured := tlsGroupPreferencesEnabled && profileGroupsConfigured
+	webhookTLSConfig, unsupportedGroups, err := utils.TLSConfigFromProfile(tlsProfile, groupsConfigured)
+	if err != nil {
+		return fmt.Errorf("unable to configure webhook TLS groups: %w", err)
+	}
+	if len(unsupportedGroups) > 0 {
+		setupLog.Info("Ignoring unsupported or FIPS-incompatible TLS groups", "groups", unsupportedGroups)
+	}
+	setupLog.Info("Configuring webhook server TLS",
+		"minTLSVersion", tlsProfile.MinTLSVersion,
+		"numericValue", webhookTLSConfig.MinVersion,
+		"cipherCount", len(webhookTLSConfig.CipherSuites),
+		"groupCount", len(webhookTLSConfig.CurvePreferences))
+
+	// Configure webhook server with OpenShift TLS settings captured at startup.
+	mgrOptions.WebhookServer = webhook.NewServer(webhook.Options{
+		Port: 9443,
+		TLSOpts: []func(*tls.Config){func(config *tls.Config) {
+			config.MinVersion = webhookTLSConfig.MinVersion
+			if len(webhookTLSConfig.CipherSuites) > 0 {
+				config.CipherSuites = webhookTLSConfig.CipherSuites
+			}
+			if len(webhookTLSConfig.CurvePreferences) > 0 {
+				config.CurvePreferences = webhookTLSConfig.CurvePreferences
+			}
+		}},
+	})
+	return nil
 }
 
 const (

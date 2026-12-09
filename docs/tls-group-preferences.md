@@ -32,8 +32,13 @@ desired OpenShift payload version.
   compatibility filtering, webhook startup fails with an error rather than
   silently using Go's unrestricted defaults.
 
-The profile and gate are read at startup. Updating either requires restarting
-the operator to refresh webhook TLS configuration.
+When webhooks are enabled, the profile and gate are read at startup. Updating
+either requires restarting the operator to refresh webhook TLS configuration.
+
+When `ENABLE_WEBHOOKS=false`, the operator skips webhook TLS profile and
+feature-gate reads, TLS group validation, and webhook server configuration.
+This lets the manager start when no webhook will be registered, while keeping
+the invalid explicit-group policy error when webhooks are enabled.
 
 ## FIPS behavior
 
@@ -66,8 +71,8 @@ required by the FeatureGate API.
 
 Unit tests cover FeatureGate version selection and unknown status, explicit and
 omitted profiles/groups, group conversion, unsupported values, FIPS filtering,
-all-filtered errors, and a TLS handshake that succeeds with a shared configured
-group and fails without one.
+all-filtered errors, disabled-webhook validation bypass, and a TLS handshake
+that succeeds with a shared configured group and fails without one.
 
 Integration validation must use a cluster with the `TLSGroupPreferences`
 feature gate enabled. The default 5.0.0-ec.4 cluster has the gate disabled and
