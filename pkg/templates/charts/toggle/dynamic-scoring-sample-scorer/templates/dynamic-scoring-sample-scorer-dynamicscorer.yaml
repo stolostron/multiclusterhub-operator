@@ -8,6 +8,8 @@ spec:
   configURL: http://dynamic-scoring-sample-scorer.{{ .Values.hubconfig.ocpIngress }}/average/config
   description: A Dynamic Scoring sample scorer for average cluster CPU idle
   location: Internal
+  placementRef:
+    name: dynamic-scoring-sample-scorer-spokes
   scoreDestination: AddOnPlacementScore
   scoreDimensionFormat: ${scoreName}
   source:

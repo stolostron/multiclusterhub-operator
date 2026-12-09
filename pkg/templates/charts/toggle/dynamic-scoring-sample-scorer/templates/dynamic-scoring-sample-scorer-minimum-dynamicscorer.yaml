@@ -8,6 +8,8 @@ spec:
   configURL: http://dynamic-scoring-sample-scorer.{{ .Values.hubconfig.ocpIngress }}/minimum/config
   description: A Dynamic Scoring sample scorer for minimum cluster CPU idle
   location: Internal
+  placementRef:
+    name: dynamic-scoring-sample-scorer-spokes
   scoreDestination: AddOnPlacementScore
   scoreDimensionFormat: ${scoreName}
   source:
