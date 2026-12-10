@@ -124,6 +124,7 @@ spec:
               - template.openshift.io
               resources:
               - templates
+              - processedtemplates
               verbs:
               - get
               - list
@@ -282,6 +283,7 @@ spec:
               - template.openshift.io
               resources:
               - templates
+              - processedtemplates
               verbs:
               - get
               - list
