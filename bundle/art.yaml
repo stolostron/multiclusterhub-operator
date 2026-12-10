@@ -14,3 +14,6 @@ external-images:
 - name: postgresql_16
   search: image-registry.openshift-image-registry.svc:5000/open-cluster-management/postgresql_16:latest
   replace: registry.redhat.io/rhel9/postgresql-16@sha256:4a8176d682b613c3cc6eebf1b225ac51f7b7e26bba75c95bc0181c74dc869057
+- name: volsync-rhel9
+  search: image-registry.openshift-image-registry.svc:5000/open-cluster-management/volsync-rhel9:latest
+  replace: registry.stage.redhat.io/rhacm2/volsync-rhel9:v0.18
