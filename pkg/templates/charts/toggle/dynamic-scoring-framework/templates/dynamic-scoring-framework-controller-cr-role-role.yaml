@@ -22,6 +22,21 @@ rules:
   - get
   - update
 - apiGroups:
+  - cluster.open-cluster-management.io
+  resources:
+  - placements
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - cluster.open-cluster-management.io
+  resources:
+  - placementdecisions
+  verbs:
+  - list
+  - watch
+- apiGroups:
   - dynamic-scoring.open-cluster-management.io
   resources:
   - dynamicscoringconfigs
