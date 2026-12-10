@@ -95,3 +95,77 @@ func TestDynamicScoringChartsUseFixedNamespace(t *testing.T) {
 		}
 	}
 }
+
+// TestDynamicScoringNamespaceOwnedByExactlyOneChart guards against a more
+// serious regression than TestDynamicScoringChartsUseFixedNamespace: both
+// dynamic-scoring-framework and dynamic-scoring-sample-scorer share
+// utils.DynamicScoringNamespace, but neither upstream chart creates that
+// namespace itself (confirmed against both repos' current HEAD), so each
+// toggle component previously ended up with its own machine-synthesized
+// Namespace manifest.
+//
+// That's not just redundant -- it's dangerous. ensureNoComponent (see
+// controllers/components.go) deletes every template a disabled component
+// rendered, and deleteTemplate has no special case for kind=Namespace (only
+// NetworkPolicy is skipped). Disabling DynamicScoringSampleScorerPreview
+// alone (a combination the webhook allows -- only the reverse, DSF without
+// the sample scorer, and enabling the sample scorer without DSF, are
+// blocked) would delete the sample scorer's own copy of the namespace,
+// cascading to remove DynamicScoringFrameworkPreview's still-enabled
+// Deployment, RBAC, and every other resource living in it.
+//
+// Until the installer-dev-tools generator gains a way for one chart to
+// reference a fixed-namespace without also owning/creating it, exactly one
+// of these two charts -- dynamic-scoring-framework, since
+// validateSampleScorerDependency guarantees it's enabled whenever the
+// sample scorer is -- must be the one to carry the Namespace manifest.
+func TestDynamicScoringNamespaceOwnedByExactlyOneChart(t *testing.T) {
+	testMCH := &v1.MultiClusterHub{
+		ObjectMeta: metav1.ObjectMeta{
+			Name:      "testmch",
+			Namespace: "open-cluster-management",
+		},
+	}
+	os.Setenv("POD_NAMESPACE", "open-cluster-management")
+	os.Setenv("DIRECTORY_OVERRIDE", "../templates")
+	os.Setenv("ACM_HUB_OCP_VERSION", "4.10.0")
+
+	testImages := map[string]string{}
+	for _, v := range utils.GetTestImages() {
+		testImages[v] = "quay.io/test/test:Test"
+	}
+
+	namespaceOwners := map[string][]string{}
+	for _, chartLoc := range []string{
+		utils.DynamicScoringFrameworkChartLocation,
+		utils.DynamicScoringSampleScorerPreviewChartLocation,
+	} {
+		templates, errs := RenderChart(chartLoc, testMCH, testImages, map[string]string{}, false, "v0")
+		for _, err := range errs {
+			t.Fatalf("render error for %s: %v", chartLoc, err)
+		}
+
+		for _, tpl := range templates {
+			if tpl.GetKind() == "Namespace" && tpl.GetName() == utils.DynamicScoringNamespace {
+				namespaceOwners[chartLoc] = append(namespaceOwners[chartLoc], tpl.GetName())
+			}
+		}
+	}
+
+	owningCharts := 0
+	for chartLoc, names := range namespaceOwners {
+		owningCharts++
+		t.Logf("%s owns the Namespace manifest (%v)", chartLoc, names)
+	}
+
+	if owningCharts != 1 {
+		t.Errorf("expected exactly 1 chart to own the %q Namespace manifest, found %d: %v",
+			utils.DynamicScoringNamespace, owningCharts, namespaceOwners)
+	}
+
+	if _, ok := namespaceOwners[utils.DynamicScoringFrameworkChartLocation]; !ok {
+		t.Errorf("expected dynamic-scoring-framework to own the %q Namespace manifest "+
+			"(validateSampleScorerDependency guarantees it's enabled whenever the sample scorer is)",
+			utils.DynamicScoringNamespace)
+	}
+}
