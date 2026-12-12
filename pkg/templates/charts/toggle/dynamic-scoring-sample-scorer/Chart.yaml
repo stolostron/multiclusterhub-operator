@@ -1,0 +1,6 @@
+apiVersion: v2
+appVersion: 0.1.0
+description: Dynamic Scoring sample scorer bundle for MCH
+name: dynamic-scoring-sample-scorer
+type: application
+version: '5.1'

@@ -5,7 +5,7 @@ metadata:
     app.kubernetes.io/name: dynamic-scoring-framework
     control-plane: controller-manager
   name: dynamic-scoring-framework-controller-metrics-service
-  namespace: '{{ default "open-cluster-management" .Values.global.namespace }}'
+  namespace: open-cluster-management-dsf
 spec:
   ports:
   - name: https
