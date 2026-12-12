@@ -6,11 +6,14 @@ package utils
 import (
 	"context"
 	"crypto/tls"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"reflect"
 	"testing"
 
 	configv1 "github.com/openshift/api/config/v1"
+	"github.com/openshift/api/features"
 	mchv1 "github.com/stolostron/multiclusterhub-operator/api/v1"
 	resources "github.com/stolostron/multiclusterhub-operator/test/unit-tests"
 
@@ -624,17 +627,19 @@ func TestGetAPIServerTLSProfile(t *testing.T) {
 	_ = configv1.AddToScheme(scheme)
 
 	tests := []struct {
-		name        string
-		apiServer   *configv1.APIServer
-		unitTest    bool
-		expectError bool
-		wantProfile *configv1.TLSProfileSpec
+		name             string
+		apiServer        *configv1.APIServer
+		unitTest         bool
+		expectError      bool
+		groupsConfigured bool
+		wantProfile      *configv1.TLSProfileSpec
 	}{
 		{
-			name:        "unit test mode returns intermediate",
-			unitTest:    true,
-			expectError: false,
-			wantProfile: configv1.TLSProfiles[configv1.TLSProfileIntermediateType],
+			name:             "unit test mode returns intermediate",
+			unitTest:         true,
+			expectError:      false,
+			groupsConfigured: true,
+			wantProfile:      configv1.TLSProfiles[configv1.TLSProfileIntermediateType],
 		},
 		{
 			name: "nil TLS profile returns intermediate",
@@ -642,8 +647,9 @@ func TestGetAPIServerTLSProfile(t *testing.T) {
 				ObjectMeta: metav1.ObjectMeta{Name: "cluster"},
 				Spec:       configv1.APIServerSpec{},
 			},
-			expectError: false,
-			wantProfile: configv1.TLSProfiles[configv1.TLSProfileIntermediateType],
+			expectError:      false,
+			groupsConfigured: true,
+			wantProfile:      configv1.TLSProfiles[configv1.TLSProfileIntermediateType],
 		},
 		{
 			name: "old profile type",
@@ -655,8 +661,9 @@ func TestGetAPIServerTLSProfile(t *testing.T) {
 					},
 				},
 			},
-			expectError: false,
-			wantProfile: configv1.TLSProfiles[configv1.TLSProfileOldType],
+			expectError:      false,
+			groupsConfigured: true,
+			wantProfile:      configv1.TLSProfiles[configv1.TLSProfileOldType],
 		},
 		{
 			name: "intermediate profile type",
@@ -668,8 +675,9 @@ func TestGetAPIServerTLSProfile(t *testing.T) {
 					},
 				},
 			},
-			expectError: false,
-			wantProfile: configv1.TLSProfiles[configv1.TLSProfileIntermediateType],
+			expectError:      false,
+			groupsConfigured: true,
+			wantProfile:      configv1.TLSProfiles[configv1.TLSProfileIntermediateType],
 		},
 		{
 			name: "modern profile type",
@@ -681,8 +689,9 @@ func TestGetAPIServerTLSProfile(t *testing.T) {
 					},
 				},
 			},
-			expectError: false,
-			wantProfile: configv1.TLSProfiles[configv1.TLSProfileModernType],
+			expectError:      false,
+			groupsConfigured: true,
+			wantProfile:      configv1.TLSProfiles[configv1.TLSProfileModernType],
 		},
 		{
 			name: "custom profile type",
@@ -694,16 +703,40 @@ func TestGetAPIServerTLSProfile(t *testing.T) {
 						Custom: &configv1.CustomTLSProfile{
 							TLSProfileSpec: configv1.TLSProfileSpec{
 								Ciphers:       []string{"TLS_AES_128_GCM_SHA256"},
+								Groups:        []configv1.TLSGroup{configv1.TLSGroupX25519, configv1.TLSGroupSecP256r1},
 								MinTLSVersion: configv1.VersionTLS13,
 							},
 						},
 					},
 				},
 			},
-			expectError: false,
+			expectError:      false,
+			groupsConfigured: true,
 			wantProfile: &configv1.TLSProfileSpec{
 				Ciphers:       []string{"TLS_AES_128_GCM_SHA256"},
+				Groups:        []configv1.TLSGroup{configv1.TLSGroupX25519, configv1.TLSGroupSecP256r1},
 				MinTLSVersion: configv1.VersionTLS13,
+			},
+		},
+		{
+			name: "custom profile with omitted groups",
+			apiServer: &configv1.APIServer{
+				ObjectMeta: metav1.ObjectMeta{Name: "cluster"},
+				Spec: configv1.APIServerSpec{
+					TLSSecurityProfile: &configv1.TLSSecurityProfile{
+						Type: configv1.TLSProfileCustomType,
+						Custom: &configv1.CustomTLSProfile{
+							TLSProfileSpec: configv1.TLSProfileSpec{
+								MinTLSVersion: configv1.VersionTLS12,
+							},
+						},
+					},
+				},
+			},
+			expectError:      false,
+			groupsConfigured: false,
+			wantProfile: &configv1.TLSProfileSpec{
+				MinTLSVersion: configv1.VersionTLS12,
 			},
 		},
 	}
@@ -726,7 +759,7 @@ func TestGetAPIServerTLSProfile(t *testing.T) {
 			cl := fake.NewClientBuilder().WithScheme(scheme).WithRuntimeObjects(objs...).Build()
 
 			// Call function
-			got, err := GetAPIServerTLSProfile(context.Background(), cl)
+			got, groupsConfigured, err := GetAPIServerTLSProfileWithGroups(context.Background(), cl)
 
 			// Check error expectation
 			if tt.expectError && err == nil {
@@ -740,19 +773,322 @@ func TestGetAPIServerTLSProfile(t *testing.T) {
 
 			// Compare profiles
 			if !tt.expectError {
+				if groupsConfigured != tt.groupsConfigured {
+					t.Errorf("GetAPIServerTLSProfileWithGroups() groupsConfigured = %v, want %v", groupsConfigured, tt.groupsConfigured)
+				}
 				if got == nil {
-					t.Errorf("GetAPIServerTLSProfile() returned nil profile")
+					t.Errorf("GetAPIServerTLSProfileWithGroups() returned nil profile")
 					return
 				}
 				if got.MinTLSVersion != tt.wantProfile.MinTLSVersion {
-					t.Errorf("GetAPIServerTLSProfile() MinTLSVersion = %v, want %v",
+					t.Errorf("GetAPIServerTLSProfileWithGroups() MinTLSVersion = %v, want %v",
 						got.MinTLSVersion, tt.wantProfile.MinTLSVersion)
 				}
 				if !reflect.DeepEqual(got.Ciphers, tt.wantProfile.Ciphers) {
-					t.Errorf("GetAPIServerTLSProfile() Ciphers = %v, want %v",
+					t.Errorf("GetAPIServerTLSProfileWithGroups() Ciphers = %v, want %v",
 						got.Ciphers, tt.wantProfile.Ciphers)
+				}
+				if !reflect.DeepEqual(got.Groups, tt.wantProfile.Groups) {
+					t.Errorf("GetAPIServerTLSProfileWithGroups() Groups = %v, want %v", got.Groups, tt.wantProfile.Groups)
 				}
 			}
 		})
+	}
+}
+
+func TestTLSGroupPreferencesEnabled(t *testing.T) {
+	const desiredVersion = "4.21.0"
+
+	clusterVersion := &configv1.ClusterVersion{
+		ObjectMeta: metav1.ObjectMeta{Name: "version"},
+		Status: configv1.ClusterVersionStatus{
+			Desired: configv1.Release{Version: desiredVersion},
+		},
+	}
+
+	tests := []struct {
+		name        string
+		cluster     *configv1.ClusterVersion
+		featureGate *configv1.FeatureGate
+		wantEnabled bool
+		wantErr     bool
+	}{
+		{
+			name:    "reads enabled gate for desired payload version",
+			cluster: clusterVersion,
+			featureGate: &configv1.FeatureGate{
+				ObjectMeta: metav1.ObjectMeta{Name: "cluster"},
+				Status: configv1.FeatureGateStatus{FeatureGates: []configv1.FeatureGateDetails{
+					{Version: "4.20.0", Disabled: []configv1.FeatureGateAttributes{{Name: features.FeatureGateTLSGroupPreferences}}},
+					{Version: desiredVersion, Enabled: []configv1.FeatureGateAttributes{{Name: features.FeatureGateTLSGroupPreferences}}},
+				}},
+			},
+			wantEnabled: true,
+		},
+		{
+			name:    "does not use another payload version's enabled gate",
+			cluster: clusterVersion,
+			featureGate: &configv1.FeatureGate{
+				ObjectMeta: metav1.ObjectMeta{Name: "cluster"},
+				Status: configv1.FeatureGateStatus{FeatureGates: []configv1.FeatureGateDetails{
+					{Version: "4.20.0", Enabled: []configv1.FeatureGateAttributes{{Name: features.FeatureGateTLSGroupPreferences}}},
+					{Version: desiredVersion, Disabled: []configv1.FeatureGateAttributes{{Name: features.FeatureGateTLSGroupPreferences}}},
+				}},
+			},
+		},
+		{
+			name:    "disabled gate overrides a duplicate enabled value",
+			cluster: clusterVersion,
+			featureGate: &configv1.FeatureGate{
+				ObjectMeta: metav1.ObjectMeta{Name: "cluster"},
+				Status: configv1.FeatureGateStatus{FeatureGates: []configv1.FeatureGateDetails{
+					{Version: desiredVersion,
+						Enabled:  []configv1.FeatureGateAttributes{{Name: features.FeatureGateTLSGroupPreferences}},
+						Disabled: []configv1.FeatureGateAttributes{{Name: features.FeatureGateTLSGroupPreferences}},
+					},
+				}},
+			},
+		},
+		{
+			name:    "falls back to latest history version when desired version is empty",
+			cluster: &configv1.ClusterVersion{ObjectMeta: metav1.ObjectMeta{Name: "version"}, Status: configv1.ClusterVersionStatus{History: []configv1.UpdateHistory{{Version: desiredVersion}, {Version: "4.20.0"}}}},
+			featureGate: &configv1.FeatureGate{
+				ObjectMeta: metav1.ObjectMeta{Name: "cluster"},
+				Status: configv1.FeatureGateStatus{FeatureGates: []configv1.FeatureGateDetails{
+					{Version: desiredVersion, Enabled: []configv1.FeatureGateAttributes{{Name: features.FeatureGateTLSGroupPreferences}}},
+				}},
+			},
+			wantEnabled: true,
+		},
+		{
+			name:        "missing matching version is unknown",
+			cluster:     clusterVersion,
+			featureGate: &configv1.FeatureGate{ObjectMeta: metav1.ObjectMeta{Name: "cluster"}},
+			wantErr:     true,
+		},
+		{
+			name:        "missing cluster version is unknown",
+			featureGate: &configv1.FeatureGate{ObjectMeta: metav1.ObjectMeta{Name: "cluster"}},
+			wantErr:     true,
+		},
+		{
+			name:    "missing feature gate is unknown",
+			cluster: clusterVersion,
+			wantErr: true,
+		},
+		{
+			name:        "cluster version without a version is unknown",
+			cluster:     &configv1.ClusterVersion{ObjectMeta: metav1.ObjectMeta{Name: "version"}},
+			featureGate: &configv1.FeatureGate{ObjectMeta: metav1.ObjectMeta{Name: "cluster"}},
+			wantErr:     true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			scheme := runtime.NewScheme()
+			if err := configv1.AddToScheme(scheme); err != nil {
+				t.Fatalf("add config API to scheme: %v", err)
+			}
+			var objects []runtime.Object
+			if tt.cluster != nil {
+				objects = append(objects, tt.cluster)
+			}
+			if tt.featureGate != nil {
+				objects = append(objects, tt.featureGate)
+			}
+			cl := fake.NewClientBuilder().WithScheme(scheme).WithRuntimeObjects(objects...).Build()
+
+			got, err := TLSGroupPreferencesEnabled(context.Background(), cl)
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("TLSGroupPreferencesEnabled() error = %v, wantErr %v", err, tt.wantErr)
+			}
+			if got != tt.wantEnabled {
+				t.Errorf("TLSGroupPreferencesEnabled() = %v, want %v", got, tt.wantEnabled)
+			}
+		})
+	}
+}
+
+func TestTLSConfigFromProfile(t *testing.T) {
+	tests := []struct {
+		name             string
+		profile          *configv1.TLSProfileSpec
+		groupsConfigured bool
+		fipsMode         bool
+		boringCrypto     bool
+		wantCurves       []tls.CurveID
+		wantUnsupported  []configv1.TLSGroup
+		wantErr          bool
+	}{
+		{
+			name: "omitted groups preserve Go defaults even when named profile data has groups",
+			profile: &configv1.TLSProfileSpec{
+				MinTLSVersion: configv1.VersionTLS12,
+				Groups:        []configv1.TLSGroup{configv1.TLSGroupX25519},
+			},
+			groupsConfigured: false,
+		},
+		{
+			name: "configured supported groups",
+			profile: &configv1.TLSProfileSpec{
+				MinTLSVersion: configv1.VersionTLS12,
+				Groups:        []configv1.TLSGroup{configv1.TLSGroupX25519, configv1.TLSGroupSecP256r1},
+			},
+			groupsConfigured: true,
+			wantCurves:       []tls.CurveID{tls.X25519, tls.CurveP256},
+		},
+		{
+			name: "all API groups map to Go TLS identifiers",
+			profile: &configv1.TLSProfileSpec{
+				MinTLSVersion: configv1.VersionTLS13,
+				Groups: []configv1.TLSGroup{
+					configv1.TLSGroupX25519,
+					configv1.TLSGroupSecP256r1,
+					configv1.TLSGroupSecP384r1,
+					configv1.TLSGroupSecP521r1,
+					configv1.TLSGroupX25519MLKEM768,
+					configv1.TLSGroupSecP256r1MLKEM768,
+					configv1.TLSGroupSecP384r1MLKEM1024,
+				},
+			},
+			groupsConfigured: true,
+			wantCurves: []tls.CurveID{
+				tls.X25519,
+				tls.CurveP256,
+				tls.CurveP384,
+				tls.CurveP521,
+				tls.X25519MLKEM768,
+				tls.SecP256r1MLKEM768,
+				tls.SecP384r1MLKEM1024,
+			},
+		},
+		{
+			name: "unsupported group is filtered when another group is usable",
+			profile: &configv1.TLSProfileSpec{
+				MinTLSVersion: configv1.VersionTLS12,
+				Groups:        []configv1.TLSGroup{"future-group", configv1.TLSGroupSecP384r1},
+			},
+			groupsConfigured: true,
+			wantCurves:       []tls.CurveID{tls.CurveP384},
+			wantUnsupported:  []configv1.TLSGroup{"future-group"},
+		},
+		{
+			name: "all unsupported groups return an error instead of unrestricted defaults",
+			profile: &configv1.TLSProfileSpec{
+				MinTLSVersion: configv1.VersionTLS12,
+				Groups:        []configv1.TLSGroup{"future-group"},
+			},
+			groupsConfigured: true,
+			wantUnsupported:  []configv1.TLSGroup{"future-group"},
+			wantErr:          true,
+		},
+		{
+			name: "FIPS filters X25519 and X25519MLKEM768",
+			profile: &configv1.TLSProfileSpec{
+				MinTLSVersion: configv1.VersionTLS12,
+				Groups: []configv1.TLSGroup{
+					configv1.TLSGroupX25519,
+					configv1.TLSGroupX25519MLKEM768,
+					configv1.TLSGroupSecP256r1,
+				},
+			},
+			groupsConfigured: true,
+			fipsMode:         true,
+			wantCurves:       []tls.CurveID{tls.CurveP256},
+			wantUnsupported: []configv1.TLSGroup{
+				configv1.TLSGroupX25519,
+				configv1.TLSGroupX25519MLKEM768,
+			},
+		},
+		{
+			name: "BoringCrypto FIPS filters unsupported ML-KEM groups",
+			profile: &configv1.TLSProfileSpec{
+				MinTLSVersion: configv1.VersionTLS13,
+				Groups: []configv1.TLSGroup{
+					configv1.TLSGroupSecP256r1MLKEM768,
+					configv1.TLSGroupSecP384r1MLKEM1024,
+					configv1.TLSGroupSecP256r1,
+				},
+			},
+			groupsConfigured: true,
+			fipsMode:         true,
+			boringCrypto:     true,
+			wantCurves:       []tls.CurveID{tls.CurveP256},
+			wantUnsupported: []configv1.TLSGroup{
+				configv1.TLSGroupSecP256r1MLKEM768,
+				configv1.TLSGroupSecP384r1MLKEM1024,
+			},
+		},
+		{
+			name: "no usable groups after FIPS filtering returns an error",
+			profile: &configv1.TLSProfileSpec{
+				MinTLSVersion: configv1.VersionTLS12,
+				Groups:        []configv1.TLSGroup{configv1.TLSGroupX25519},
+			},
+			groupsConfigured: true,
+			fipsMode:         true,
+			wantUnsupported:  []configv1.TLSGroup{configv1.TLSGroupX25519},
+			wantErr:          true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, unsupported, err := tlsConfigFromProfile(tt.profile, tt.groupsConfigured, tt.fipsMode, tt.boringCrypto)
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("tlsConfigFromProfile() error = %v, wantErr %v", err, tt.wantErr)
+			}
+			if !reflect.DeepEqual(unsupported, tt.wantUnsupported) {
+				t.Errorf("unsupported groups = %v, want %v", unsupported, tt.wantUnsupported)
+			}
+			if tt.wantErr {
+				return
+			}
+			if !reflect.DeepEqual(got.CurvePreferences, tt.wantCurves) {
+				t.Errorf("CurvePreferences = %v, want %v", got.CurvePreferences, tt.wantCurves)
+			}
+		})
+	}
+}
+
+func TestTLSConfigCurvePreferencesEnforceConfiguredGroups(t *testing.T) {
+	profile := &configv1.TLSProfileSpec{
+		MinTLSVersion: configv1.VersionTLS13,
+		Groups:        []configv1.TLSGroup{configv1.TLSGroupSecP256r1},
+	}
+	serverTLSConfig, _, err := tlsConfigFromProfile(profile, true, false, false)
+	if err != nil {
+		t.Fatalf("tlsConfigFromProfile() error = %v", err)
+	}
+
+	server := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	server.TLS = serverTLSConfig
+	server.StartTLS()
+	defer server.Close()
+
+	baseClient := server.Client()
+	baseTransport := baseClient.Transport.(*http.Transport)
+
+	newClient := func(groups []tls.CurveID) *http.Client {
+		transport := baseTransport.Clone()
+		transport.TLSClientConfig = baseTransport.TLSClientConfig.Clone()
+		transport.TLSClientConfig.MinVersion = tls.VersionTLS13
+		transport.TLSClientConfig.CurvePreferences = groups
+		return &http.Client{Transport: transport}
+	}
+
+	allowedResponse, err := newClient([]tls.CurveID{tls.CurveP256}).Get(server.URL)
+	if err != nil {
+		t.Fatalf("TLS handshake with configured group failed: %v", err)
+	}
+	_ = allowedResponse.Body.Close()
+
+	disallowedResponse, err := newClient([]tls.CurveID{tls.X25519}).Get(server.URL)
+	if err == nil {
+		_ = disallowedResponse.Body.Close()
+		t.Fatal("TLS handshake succeeded without a mutually configured group")
 	}
 }

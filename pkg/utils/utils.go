@@ -10,6 +10,7 @@ import (
 	"os"
 
 	configv1 "github.com/openshift/api/config/v1"
+	"github.com/openshift/api/features"
 	mcev1 "github.com/stolostron/backplane-operator/api/v1"
 	operatorsv1 "github.com/stolostron/multiclusterhub-operator/api/v1"
 	corev1 "k8s.io/api/core/v1"
@@ -494,39 +495,92 @@ func IsCommunityMode() bool {
 }
 
 // GetAPIServerTLSProfile retrieves the TLS security profile from the OpenShift APIServer resource.
-// Returns the TLSProfileSpec containing minTLSVersion and ciphers.
-// If no profile is set, returns the default Intermediate profile.
 func GetAPIServerTLSProfile(ctx context.Context, cl client.Client) (*configv1.TLSProfileSpec, error) {
+	profile, _, err := GetAPIServerTLSProfileWithGroups(ctx, cl)
+	return profile, err
+}
+
+// GetAPIServerTLSProfileWithGroups retrieves the TLS security profile and reports whether
+// that profile provides groups. The caller must still check the feature gate before applying
+// those groups. An omitted profile provides the default Intermediate groups; a Custom profile
+// provides groups only when its groups list is non-empty.
+func GetAPIServerTLSProfileWithGroups(ctx context.Context, cl client.Client) (*configv1.TLSProfileSpec, bool, error) {
 	// If running in unit test mode, return default Intermediate profile
 	if val, ok := os.LookupEnv(UnitTestEnvVar); ok && val == "true" {
-		return configv1.TLSProfiles[configv1.TLSProfileIntermediateType], nil
+		return configv1.TLSProfiles[configv1.TLSProfileIntermediateType], true, nil
 	}
 
 	apiServer := &configv1.APIServer{}
 	err := cl.Get(ctx, types.NamespacedName{Name: "cluster"}, apiServer)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get APIServer resource: %w", err)
+		return nil, false, fmt.Errorf("failed to get APIServer resource: %w", err)
 	}
 
 	// If no TLS profile is set, use the default (Intermediate)
 	if apiServer.Spec.TLSSecurityProfile == nil {
-		return configv1.TLSProfiles[configv1.TLSProfileIntermediateType], nil
+		return configv1.TLSProfiles[configv1.TLSProfileIntermediateType], true, nil
 	}
 
 	profile := apiServer.Spec.TLSSecurityProfile
 
 	// For predefined profiles (Old, Intermediate, Modern), use the map
 	if profileSpec, ok := configv1.TLSProfiles[profile.Type]; ok {
-		return profileSpec, nil
+		return profileSpec, len(profileSpec.Groups) > 0, nil
 	}
 
 	// For custom profile, return the inline spec
 	if profile.Type == configv1.TLSProfileCustomType && profile.Custom != nil {
-		return &profile.Custom.TLSProfileSpec, nil
+		profileSpec := &profile.Custom.TLSProfileSpec
+		return profileSpec, len(profileSpec.Groups) > 0, nil
 	}
 
 	// Fallback to Intermediate if something unexpected
-	return configv1.TLSProfiles[configv1.TLSProfileIntermediateType], nil
+	return configv1.TLSProfiles[configv1.TLSProfileIntermediateType], false, nil
+}
+
+// TLSGroupPreferencesEnabled reports whether the TLSGroupPreferences feature gate
+// is enabled for the cluster's desired OpenShift payload version. Unknown or
+// unavailable feature-gate status is returned as an error so callers can retain
+// Go's default TLS groups.
+func TLSGroupPreferencesEnabled(ctx context.Context, cl client.Client) (bool, error) {
+	clusterVersion := &configv1.ClusterVersion{}
+	if err := cl.Get(ctx, types.NamespacedName{Name: "version"}, clusterVersion); err != nil {
+		return false, fmt.Errorf("failed to get ClusterVersion resource: %w", err)
+	}
+
+	version := clusterVersion.Status.Desired.Version
+	if version == "" && len(clusterVersion.Status.History) > 0 {
+		version = clusterVersion.Status.History[0].Version
+	}
+	if version == "" {
+		return false, fmt.Errorf("ClusterVersion has no desired or historical payload version")
+	}
+
+	featureGate := &configv1.FeatureGate{}
+	if err := cl.Get(ctx, types.NamespacedName{Name: "cluster"}, featureGate); err != nil {
+		return false, fmt.Errorf("failed to get FeatureGate resource: %w", err)
+	}
+
+	for _, details := range featureGate.Status.FeatureGates {
+		if details.Version != version {
+			continue
+		}
+		gateEnabled := false
+		for _, enabled := range details.Enabled {
+			if enabled.Name == features.FeatureGateTLSGroupPreferences {
+				gateEnabled = true
+				break
+			}
+		}
+		for _, disabled := range details.Disabled {
+			if disabled.Name == features.FeatureGateTLSGroupPreferences {
+				return false, nil
+			}
+		}
+		return gateEnabled, nil
+	}
+
+	return false, fmt.Errorf("FeatureGate status has no entry for ClusterVersion %q", version)
 }
 
 // ConvertTLSVersion converts OpenShift TLSProtocolVersion string to crypto/tls uint16 constant.
