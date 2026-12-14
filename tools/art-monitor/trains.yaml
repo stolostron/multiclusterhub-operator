@@ -16,6 +16,9 @@ image_suffix: multiclusterhub-rhel9
 # Precedence: SLACK_TEAM_ID env var > trains.yaml mention field > per-train override
 
 trains:
+  - version: "5.2"
+    ocp: "5.2"
+
   - version: "5.0"
     ocp: "5.0"
     # mention: "@someone-else"  # Optional: override default mention for this train
