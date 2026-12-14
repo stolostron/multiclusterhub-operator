@@ -398,6 +398,10 @@ def build_train_message_blocks(
     
     # Count new builds
     new_count = sum(1 for r in results if r["status"] == RESULT_NEW)
+    problem_results = [
+        r for r in results
+        if r["status"] in (RESULT_MISSING, RESULT_ERROR)
+    ]
     
     # Worst staleness across all OCP variants
     worst_days = max(r["days"] for r in results)
@@ -464,6 +468,17 @@ def build_train_message_blocks(
         
         # Combine into single section
         body_parts = [nvr_lines, supported_ocp, tag_pattern, build_details, registry_line]
+        if problem_results:
+            issue_lines = []
+            for result in problem_results:
+                if result["status"] == RESULT_ERROR:
+                    issue = "variant discovery failed" if result["ocp"] == "*" else "query failed"
+                    issue_lines.append(f"> :x: OCP {result['ocp']}: {issue}.")
+                elif result["ocp"] == "*":
+                    issue_lines.append("> :warning: No active OCP variant tags found.")
+                else:
+                    issue_lines.append(f"> :warning: OCP {result['ocp']}: tag not found.")
+            body_parts.append("*Monitor needs attention*\n" + "\n".join(issue_lines))
         body_text = "\n".join(body_parts)
         full_text = header_text + "\n" + body_text
         
@@ -475,6 +490,37 @@ def build_train_message_blocks(
     
     # === NO NEW BUILDS PATH (COMPACT) ===
     else:
+        if problem_results:
+            issue_lines = []
+            for result in problem_results:
+                if result["status"] == RESULT_ERROR:
+                    issue = "variant discovery failed" if result["ocp"] == "*" else "query failed"
+                    issue_lines.append(f":x: OCP {result['ocp']}: {issue}.")
+                elif result["ocp"] == "*":
+                    issue_lines.append(":warning: No active OCP variant tags found.")
+                else:
+                    issue_lines.append(f":warning: OCP {result['ocp']}: tag not found.")
+
+            # Report known-good variants as last-successful data, never as a
+            # healthy train while another variant is missing or errored.
+            if ref_result["status"] not in (RESULT_MISSING, RESULT_ERROR):
+                last_modified = ref_result.get("last_modified")
+                date_str = _short_date(last_modified) if last_modified else "unknown"
+                issue_lines.append(
+                    f"Last successful build: `{ref_result.get('nvr') or '(unknown)'}` "
+                    f"({date_str}, {ref_result.get('days', 0)} business days ago)."
+                )
+
+            return [
+                {"type": "section", "text": {
+                    "type": "mrkdwn",
+                    "text": f"{header_prefix} :warning: *Monitor needs attention*",
+                }},
+                {"type": "section", "text": {
+                    "type": "mrkdwn", "text": "\n".join(issue_lines),
+                }},
+            ]
+
         # Header with color emoji
         current_nvr = ref_result.get("nvr") or "(unknown)"
         header_text = f"{header_prefix} {emoji} No new builds. Current tag is `{current_nvr}`"

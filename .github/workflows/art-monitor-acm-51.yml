@@ -22,6 +22,10 @@ defaults:
   run:
     shell: bash
 
+concurrency:
+  group: art-monitor-acm-51
+  cancel-in-progress: false
+
 jobs:
   monitor:
     name: Monitor ACM 5.1 ART FBC Builds
@@ -68,7 +72,25 @@ jobs:
           fi
           echo "cmd=$CMD" >> "$GITHUB_OUTPUT"
 
+      - name: Restore latest proposed monitor state
+        run: |
+          state_file="tools/art-monitor/state/acm-5.1.json"
+          state_branch="auto-update/art-acm-51-digest"
+          if git fetch --no-tags origin "refs/heads/${state_branch}:refs/remotes/origin/${state_branch}"; then
+            state_tmp="$(mktemp)"
+            if git show "origin/${state_branch}:${state_file}" > "$state_tmp"; then
+              mv "$state_tmp" "$state_file"
+              echo "Restored latest proposed ACM 5.1 monitor state from ${state_branch}."
+            else
+              rm -f "$state_tmp"
+              echo "No proposed ACM 5.1 monitor state found; using default-branch state."
+            fi
+          else
+            echo "No pending ACM 5.1 state-update branch; using default-branch state."
+          fi
+
       - name: Monitor ART builds
+        id: monitor
         env:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_ART_CHANNEL }}
           SLACK_TEAM_ID: ${{ vars.SLACK_TEAM_ID }}
@@ -76,7 +98,7 @@ jobs:
 
       - name: Create Pull Request for state updates
         # Only open a PR when state may have changed (not in dry-run mode)
-        if: ${{ inputs.dry_run != true }}
+        if: ${{ !cancelled() && inputs.dry_run != true && (success() || steps.monitor.outcome == 'failure') }}
         uses: peter-evans/create-pull-request@v8
         with:
           signoff: true
