@@ -24,12 +24,12 @@ import (
 
 const (
 	// Production MCE variables
-	MCEProdChannel          = "stable-5.1"
+	MCEProdChannel          = "stable-5.2"
 	MCEProdPackageName      = "multicluster-engine"
 	MCEProdOperandNamespace = "multicluster-engine"
 
 	// Community MCE variables
-	MCECommunityChannel          = "community-1.1"
+	MCECommunityChannel          = "community-1.2"
 	MCECommunityPackageName      = "stolostron-engine"
 	MCECommunityOperandNamespace = "stolostron-engine"
 
