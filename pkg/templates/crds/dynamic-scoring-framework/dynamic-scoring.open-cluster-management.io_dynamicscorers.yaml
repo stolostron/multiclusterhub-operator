@@ -70,6 +70,26 @@ spec:
                 - Internal
                 - External
                 type: string
+              placementRef:
+                description: |-
+                  PlacementRef optionally references a same-namespace OCM Placement whose PlacementDecisions
+                  determine the managed clusters that receive this scorer. When set, DynamicScoringConfig
+                  masks do not apply to this scorer.
+                properties:
+                  name:
+                    default: ""
+                    description: |-
+                      Name of the referent.
+                      This field is effectively required, but due to backwards compatibility is
+                      allowed to be empty. Instances of this type with an empty value here are
+                      almost certainly wrong.
+                      More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+                    type: string
+                type: object
+                x-kubernetes-map-type: atomic
+                x-kubernetes-validations:
+                - message: placementRef.name must be non-empty
+                  rule: has(self.name) && size(self.name) > 0
               scoreDestination:
                 description: |-
                   ScoreDestination specifies where the Dynamic Scoring Agent should send the computed scores.

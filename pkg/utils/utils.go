@@ -99,6 +99,16 @@ const (
 
 	// DynamicScoringFrameworkChartLocation is the location of the Dynamic Scoring Framework chart.
 	DynamicScoringFrameworkChartLocation = "/charts/toggle/dynamic-scoring-framework"
+
+	// DynamicScoringSampleScorerPreviewChartLocation is the location of the Dynamic Scoring Sample Scorer chart.
+	DynamicScoringSampleScorerPreviewChartLocation = "/charts/toggle/dynamic-scoring-sample-scorer"
+
+	// DynamicScoringNamespace is the dedicated namespace shared by the dynamic-scoring-framework
+	// and dynamic-scoring-sample-scorer charts, rather than installing alongside MCH in
+	// m.Namespace. Both charts hardcode this literal via the installer-dev-tools
+	// 'fixed-namespace' chart-config option (see hack/bundle-automation/charts-config.yaml) -
+	// keep this constant in sync with that value.
+	DynamicScoringNamespace = "open-cluster-management-dsf"
 )
 
 const (
@@ -313,8 +323,11 @@ func GetDeploymentsForStatus(m *operatorsv1.MultiClusterHub, ocpConsole, isSTSEn
 		nn = append(nn, types.NamespacedName{Name: "mtv-integrations-controller", Namespace: m.Namespace})
 	}
 	if m.Enabled(operatorsv1.DynamicScoringFrameworkPreview) {
-		nn = append(nn, types.NamespacedName{Name: "dynamic-scoring-framework-controller", Namespace: m.Namespace})
-		nn = append(nn, types.NamespacedName{Name: "dynamic-scoring-addon-controller", Namespace: m.Namespace})
+		nn = append(nn, types.NamespacedName{Name: "dynamic-scoring-framework-controller", Namespace: DynamicScoringNamespace})
+		nn = append(nn, types.NamespacedName{Name: "dynamic-scoring-addon-controller", Namespace: DynamicScoringNamespace})
+	}
+	if m.Enabled(operatorsv1.DynamicScoringSampleScorerPreview) {
+		nn = append(nn, types.NamespacedName{Name: "dynamic-scoring-sample-scorer", Namespace: DynamicScoringNamespace})
 	}
 
 	return nn

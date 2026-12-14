@@ -4,6 +4,7 @@ metadata:
   labels:
     app: dynamic-scoring-addon-controller
   name: dynamic-scoring-addon-controller
+  namespace: open-cluster-management-dsf
 spec:
   replicas: 1
   selector:
