@@ -1,0 +1,48 @@
+apiVersion: policy.open-cluster-management.io/v1
+kind: Policy
+metadata:
+  name: sample-scorer-prometheus-access
+  namespace: open-cluster-management-dsf
+spec:
+  disabled: false
+  policy-templates:
+  - objectDefinition:
+      apiVersion: policy.open-cluster-management.io/v1
+      kind: ConfigurationPolicy
+      metadata:
+        name: dynamic-sample-scorer-access
+      spec:
+        object-templates:
+        - complianceType: musthave
+          objectDefinition:
+            apiVersion: v1
+            kind: ServiceAccount
+            metadata:
+              name: dynamic-scoring-prometheus-reader
+              namespace: dynamic-scoring
+        - complianceType: musthave
+          objectDefinition:
+            apiVersion: rbac.authorization.k8s.io/v1
+            kind: ClusterRoleBinding
+            metadata:
+              name: dynamic-scoring-prometheus-reader
+            roleRef:
+              apiGroup: rbac.authorization.k8s.io
+              kind: ClusterRole
+              name: cluster-monitoring-view
+            subjects:
+            - kind: ServiceAccount
+              name: dynamic-scoring-prometheus-reader
+              namespace: dynamic-scoring
+        - complianceType: musthave
+          objectDefinition:
+            apiVersion: v1
+            kind: Secret
+            metadata:
+              annotations:
+                kubernetes.io/service-account.name: dynamic-scoring-prometheus-reader
+              name: dynamic-scoring-agent-token
+              namespace: dynamic-scoring
+            type: kubernetes.io/service-account-token
+        remediationAction: enforce
+        severity: low

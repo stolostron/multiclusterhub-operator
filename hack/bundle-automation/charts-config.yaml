@@ -15,15 +15,35 @@ components:
           - "pullSecretOverride"
         skipRBACOverrides: true
         escape-template-variables: []
-        # The upstream chart renders its own ManagedClusterSetBinding(global)
-        # and Placement(dynamic-scoring-placement) in the default
-        # open-cluster-management namespace. Those conflict with resources
-        # the hub's cluster-manager/backplane-operator already manages there,
-        # so instead repoint the ClusterManagementAddOn's installStrategy at
-        # the externally managed `global` Placement in the
-        # open-cluster-management-global-set namespace, and drop the now
-        # unreferenced chart-owned templates.
-        useGlobalSetPlacement: true
+        # Installs into a dedicated namespace rather than tracking MCH's own
+        # install namespace. MCH always sets .Values.global.namespace, so the
+        # upstream chart's `default(...)` fallback to its own namespace
+        # literal is never actually reachable; fixed-namespace bypasses that
+        # templating and hardcodes the literal instead. Shared with
+        # dynamic-scoring-sample-scorer, which depends on this chart. The
+        # chart's own ManagedClusterSetBinding(global)/Placement no longer
+        # conflict with cluster-manager/backplane-operator-managed resources
+        # now that this installs into its own namespace rather than the
+        # shared open-cluster-management namespace, so no additional
+        # placement-ownership override is needed.
+        fixed-namespace: "open-cluster-management-dsf"
+  - repo_name: "dynamic-scoring-sample-scorer"
+    github_ref: "https://github.com/stolostron/dynamic-scoring-sample-scorer.git"
+    branch: "release-5.1"
+    charts:
+      - name: "dynamic-scoring-sample-scorer"
+        chart-path: "charts/sample-scorer"
+        always-or-toggle: "toggle"
+        imageMappings:
+          dynamic-scoring-sample-scorer: dynamic_scoring_sample_scorer
+        updateChartVersion: true # the chart version will be retrieved from trimmed branch name, e.g. backplane-2.6 -> 2.6
+        inclusions:
+          - "pullSecretOverride"
+        skipRBACOverrides: true
+        escape-template-variables: []
+        # Shares dynamic-scoring-framework's dedicated namespace (see that
+        # entry's comment for why `default(...)` templating cannot work here).
+        fixed-namespace: "open-cluster-management-dsf"
   - repo_name: "mtv-integrations"
     github_ref: "https://github.com/stolostron/mtv-integrations.git"
     branch: "release-5.1"

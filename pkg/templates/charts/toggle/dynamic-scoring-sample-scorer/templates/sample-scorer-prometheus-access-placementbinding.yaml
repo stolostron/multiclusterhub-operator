@@ -1,0 +1,13 @@
+apiVersion: policy.open-cluster-management.io/v1
+kind: PlacementBinding
+metadata:
+  name: sample-scorer-prometheus-access
+  namespace: open-cluster-management-dsf
+placementRef:
+  apiGroup: cluster.open-cluster-management.io
+  kind: Placement
+  name: dynamic-scoring-sample-scorer-spokes
+subjects:
+- apiGroup: policy.open-cluster-management.io
+  kind: Policy
+  name: sample-scorer-prometheus-access

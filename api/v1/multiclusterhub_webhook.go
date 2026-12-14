@@ -171,6 +171,12 @@ func (r *MultiClusterHub) ValidateCreate(ctx context.Context, obj *MultiClusterH
 		return warnings, err
 	}
 
+	// Validate that dynamic-scoring-sample-scorer-preview is not enabled without its
+	// dynamic-scoring-framework-preview dependency
+	if err := validateSampleScorerDependency(obj); err != nil {
+		return warnings, err
+	}
+
 	multiClusterHubList := &MultiClusterHubList{}
 	if err := Client.List(context.Background(), multiClusterHubList); err != nil {
 		return warnings, fmt.Errorf("unable to list MultiClusterHubs: %s", err)
@@ -265,6 +271,12 @@ func (r *MultiClusterHub) ValidateUpdate(ctx context.Context, oldObj, newObj *Mu
 
 	// Validate that cnv-mtv-integrations is not enabled when disableHubSelfManagement is true
 	if err := validateMTVAndSelfManagement(newObj); err != nil {
+		return warnings, err
+	}
+
+	// Validate that dynamic-scoring-sample-scorer-preview is not enabled without its
+	// dynamic-scoring-framework-preview dependency
+	if err := validateSampleScorerDependency(newObj); err != nil {
 		return warnings, err
 	}
 
@@ -462,6 +474,21 @@ func validateMTVAndSelfManagement(r *MultiClusterHub) error {
 			"cannot enable %s while disableHubSelfManagement is true; "+
 				"the local-cluster must be enabled for MTV integrations to function",
 			MTVIntegrations,
+		)
+	}
+	return nil
+}
+
+// validateSampleScorerDependency returns an error if
+// dynamic-scoring-sample-scorer-preview is enabled while
+// dynamic-scoring-framework-preview is not, since the sample scorer depends
+// on the framework's DynamicScorer/DynamicScoringConfig CRDs and controller.
+func validateSampleScorerDependency(r *MultiClusterHub) error {
+	if r.Enabled(DynamicScoringSampleScorerPreview) && !r.Enabled(DynamicScoringFrameworkPreview) {
+		return fmt.Errorf(
+			"cannot enable %s without also enabling %s",
+			DynamicScoringSampleScorerPreview,
+			DynamicScoringFrameworkPreview,
 		)
 	}
 	return nil
