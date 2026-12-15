@@ -4,7 +4,7 @@ metadata:
   labels:
     app.kubernetes.io/name: dynamic-scoring-framework
   name: dynamic-scoring-framework-controller-cr-rolebinding
-  namespace: '{{ default "open-cluster-management" .Values.global.namespace }}'
+  namespace: open-cluster-management-dsf
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
@@ -12,4 +12,4 @@ roleRef:
 subjects:
 - kind: ServiceAccount
   name: dynamic-scoring-framework-controller
-  namespace: '{{ default "open-cluster-management" .Values.global.namespace }}'
+  namespace: open-cluster-management-dsf

@@ -9,4 +9,4 @@ roleRef:
 subjects:
 - kind: ServiceAccount
   name: dynamic-scoring-addon-sa
-  namespace: '{{ default "open-cluster-management" .Values.global.namespace }}'
+  namespace: open-cluster-management-dsf
