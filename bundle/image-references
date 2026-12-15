@@ -131,6 +131,10 @@ spec:
     from:
       kind: DockerImage
       name: image-registry.openshift-image-registry.svc:5000/open-cluster-management/metrics-collector-rhel9:latest
+  - name: metrics-inspector-rhel9
+    from:
+      kind: DockerImage
+      name: image-registry.openshift-image-registry.svc:5000/open-cluster-management/metrics-inspector-rhel9:latest
   - name: mtv-integrations-rhel9
     from:
       kind: DockerImage

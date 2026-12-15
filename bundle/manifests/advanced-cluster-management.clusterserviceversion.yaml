@@ -1936,6 +1936,8 @@ spec:
                   value: image-registry.openshift-image-registry.svc:5000/open-cluster-management/memcached-exporter-rhel9:latest
                 - name: OPERAND_IMAGE_METRICS_COLLECTOR
                   value: image-registry.openshift-image-registry.svc:5000/open-cluster-management/metrics-collector-rhel9:latest
+                - name: OPERAND_IMAGE_METRICS_INSPECTOR
+                  value: image-registry.openshift-image-registry.svc:5000/open-cluster-management/metrics-inspector-rhel9:latest
                 - name: OPERAND_IMAGE_MTV_INTEGRATIONS
                   value: image-registry.openshift-image-registry.svc:5000/open-cluster-management/mtv-integrations-rhel9:latest
                 - name: OPERAND_IMAGE_MULTICLOUD_INTEGRATIONS
@@ -2148,6 +2150,8 @@ spec:
     image: image-registry.openshift-image-registry.svc:5000/open-cluster-management/memcached-exporter-rhel9:latest
   - name: metrics_collector
     image: image-registry.openshift-image-registry.svc:5000/open-cluster-management/metrics-collector-rhel9:latest
+  - name: metrics_inspector
+    image: image-registry.openshift-image-registry.svc:5000/open-cluster-management/metrics-inspector-rhel9:latest
   - name: mtv_integrations
     image: image-registry.openshift-image-registry.svc:5000/open-cluster-management/mtv-integrations-rhel9:latest
   - name: multicloud_integrations
