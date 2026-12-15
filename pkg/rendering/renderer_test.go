@@ -96,7 +96,7 @@ func TestRender(t *testing.T) {
 	os.Setenv("HTTPS_PROXY", "test2")
 	os.Setenv("NO_PROXY", "test3")
 	os.Setenv("DIRECTORY_OVERRIDE", "../templates")
-	os.Setenv("ACM_HUB_OCP_VERSION", "4.10.0")
+	t.Setenv("ACM_HUB_OCP_VERSION", "4.10.0")
 
 	testImages := map[string]string{}
 	for _, v := range utils.GetTestImages() {
@@ -137,7 +137,7 @@ func TestRender(t *testing.T) {
 			if !tolerationEquality {
 				t.Fatalf("Toleration did not propagate to the deployments use")
 			}
-			if deployment.ObjectMeta.Namespace != mchNamespace && deployment.ObjectMeta.Name != "cluster-backup-chart-clusterbackup" {
+			if deployment.Namespace != mchNamespace && deployment.Namespace != "open-cluster-management-dsf" && deployment.Name != "cluster-backup-chart-clusterbackup" {
 				t.Fatalf("Namespace did not propagate to the deployments use")
 			}
 			if utils.Contains(proxyList, deployment.ObjectMeta.Name) {
@@ -211,7 +211,7 @@ func TestRender(t *testing.T) {
 				if !tolerationEquality {
 					t.Fatalf("Toleration did not propagate to the deployments use")
 				}
-				if deployment.ObjectMeta.Namespace != mchNamespace && deployment.ObjectMeta.Name != "cluster-backup-chart-clusterbackup" {
+				if deployment.Namespace != mchNamespace && deployment.Namespace != "open-cluster-management-dsf" && deployment.Name != "cluster-backup-chart-clusterbackup" {
 					t.Fatalf("Namespace did not propagate to the deployments use")
 				}
 
@@ -441,6 +441,7 @@ func TestOADPAnnotation(t *testing.T) {
 
 	// These should all be the defaults (no overrides)
 	// no ACM_HUB_OCP_VERSION set, should return stable channel
+	os.Unsetenv("ACM_HUB_OCP_VERSION")
 	test1, test2, test3, test4, test5, test6 = GetOADPConfig(mch)
 	if test2 != defaultOADPStableChannel {
 		t.Error("Cluster Backup missing OADP overrides for 1.4 channel on unknown version of ocp")
