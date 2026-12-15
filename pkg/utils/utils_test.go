@@ -383,9 +383,46 @@ func Test_deduplicate(t *testing.T) {
 }
 
 func TestGetMCEComponents(t *testing.T) {
-	mch := &mchv1.MultiClusterHub{}
-	mch.Spec.DisableHubSelfManagement = false
+	mch := &mchv1.MultiClusterHub{
+		Spec: mchv1.MultiClusterHubSpec{
+			Overrides: &mchv1.Overrides{
+				Components: []mchv1.ComponentConfig{
+					{Name: mchv1.MCEClusterAPIProviderKubeVirt, Enabled: true},
+					{Name: mchv1.MCEClusterAPIProviderKubeVirtPreview, Enabled: false},
+					{Name: mchv1.MCEClusterAPIProviderOpenshiftAssisted, Enabled: true},
+					{Name: mchv1.MCEClusterAPIProviderOpenshiftAssistedPreview, Enabled: false},
+					{Name: mchv1.MCEClusterLifecycle, Enabled: true},
+					{Name: mchv1.MCEHypershift, Enabled: false},
+				},
+			},
+		},
+	}
 	config := GetMCEComponents(mch)
+	want := map[string]bool{
+		mchv1.MCEClusterAPIProviderKubeVirt:                 true,
+		mchv1.MCEClusterAPIProviderKubeVirtPreview:          false,
+		mchv1.MCEClusterAPIProviderOpenshiftAssisted:        true,
+		mchv1.MCEClusterAPIProviderOpenshiftAssistedPreview: false,
+		mchv1.MCEClusterLifecycle:                           true,
+		mchv1.MCEHypershift:                                 false,
+		mchv1.MCELocalCluster:                               true,
+	}
+	if len(config) != len(want) {
+		t.Fatalf("GetMCEComponents() returned %d components, want %d", len(config), len(want))
+	}
+	for _, component := range config {
+		enabled, found := want[component.Name]
+		if !found {
+			t.Fatalf("GetMCEComponents() returned unexpected component %q", component.Name)
+		}
+		if component.Enabled != enabled {
+			t.Errorf("GetMCEComponents() component %q enabled = %v, want %v", component.Name, component.Enabled, enabled)
+		}
+	}
+
+	mch = &mchv1.MultiClusterHub{}
+	mch.Spec.DisableHubSelfManagement = false
+	config = GetMCEComponents(mch)
 
 	found := false
 	for _, c := range config {

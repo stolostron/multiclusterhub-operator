@@ -3,7 +3,22 @@ package v1
 import (
 	"reflect"
 	"testing"
+
+	backplanev1 "github.com/stolostron/backplane-operator/api/v1"
 )
+
+func TestMCEComponentsAreBackplaneComponents(t *testing.T) {
+	backplaneComponents := make(map[string]struct{}, len(backplanev1.AllComponents))
+	for _, component := range backplanev1.AllComponents {
+		backplaneComponents[component] = struct{}{}
+	}
+
+	for _, component := range MCEComponents {
+		if _, found := backplaneComponents[component]; !found {
+			t.Errorf("MCE component %q is not a valid backplane component", component)
+		}
+	}
+}
 
 func TestMultiClusterHub_Prune(t *testing.T) {
 	tests := []struct {

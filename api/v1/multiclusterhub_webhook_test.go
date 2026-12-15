@@ -221,6 +221,25 @@ var _ = Describe("Multiclusterhub webhook", func() {
 			})
 		})
 
+		It("Should update multiclusterhub with KubeVirt provider component preferences", func() {
+			mch := &MultiClusterHub{}
+			Expect(k8sClient.Get(ctx,
+				types.NamespacedName{Name: multiClusterHubName, Namespace: "default"}, mch)).To(Succeed())
+
+			mch.Spec.Overrides = &Overrides{
+				Components: []ComponentConfig{
+					{Name: MCEClusterAPIProviderKubeVirt, Enabled: true},
+					{Name: MCEClusterAPIProviderKubeVirtPreview, Enabled: false},
+					{Name: MCEClusterAPIProviderOpenshiftAssisted, Enabled: true},
+					{Name: MCEClusterAPIProviderOpenshiftAssistedPreview, Enabled: false},
+					{Name: MCEClusterLifecycle, Enabled: true},
+				},
+			}
+			Expect(k8sClient.Update(ctx, mch)).To(Succeed())
+			mch.Spec.Overrides = &Overrides{}
+			Expect(k8sClient.Update(ctx, mch)).To(Succeed())
+		})
+
 		It("Should delete multiclusterhub", func() {
 			mch := &MultiClusterHub{}
 			Expect(k8sClient.Get(ctx, types.NamespacedName{Name: multiClusterHubName, Namespace: "default"}, mch)).To(Succeed())
