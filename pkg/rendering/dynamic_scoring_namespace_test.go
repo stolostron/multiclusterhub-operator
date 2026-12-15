@@ -35,7 +35,7 @@ func TestDynamicScoringChartsUseFixedNamespace(t *testing.T) {
 	}
 	os.Setenv("POD_NAMESPACE", "open-cluster-management")
 	os.Setenv("DIRECTORY_OVERRIDE", "../templates")
-	os.Setenv("ACM_HUB_OCP_VERSION", "4.10.0")
+	t.Setenv("ACM_HUB_OCP_VERSION", "4.10.0")
 
 	testImages := map[string]string{}
 	for _, v := range utils.GetTestImages() {
@@ -128,7 +128,7 @@ func TestDynamicScoringNamespaceOwnedByExactlyOneChart(t *testing.T) {
 	}
 	os.Setenv("POD_NAMESPACE", "open-cluster-management")
 	os.Setenv("DIRECTORY_OVERRIDE", "../templates")
-	os.Setenv("ACM_HUB_OCP_VERSION", "4.10.0")
+	t.Setenv("ACM_HUB_OCP_VERSION", "4.10.0")
 
 	testImages := map[string]string{}
 	for _, v := range utils.GetTestImages() {
