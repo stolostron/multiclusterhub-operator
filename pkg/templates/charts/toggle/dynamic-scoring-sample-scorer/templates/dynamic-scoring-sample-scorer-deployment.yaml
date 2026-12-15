@@ -38,7 +38,7 @@ spec:
               topologyKey: kubernetes.io/hostname
             weight: 35
       containers:
-        env:
+      - env:
 {{- if .Values.global.pullSecret }}
         - name: AGENT_IMAGE_PULL_SECRET
           value: {{ .Values.global.pullSecret }}
