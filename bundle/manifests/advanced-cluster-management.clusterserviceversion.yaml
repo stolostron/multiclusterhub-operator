@@ -1910,6 +1910,12 @@ spec:
                   value: image-registry.openshift-image-registry.svc:5000/open-cluster-management/config-policy-controller-rhel9:latest
                 - name: OPERAND_IMAGE_CONSOLE
                   value: image-registry.openshift-image-registry.svc:5000/open-cluster-management/console-rhel9:latest
+                - name: OPERAND_IMAGE_DYNAMIC_SCORING_ADDON
+                  value: image-registry.openshift-image-registry.svc:5000/open-cluster-management/dynamic-scoring-addon-rhel9:latest
+                - name: OPERAND_IMAGE_DYNAMIC_SCORING_CONTROLLER
+                  value: image-registry.openshift-image-registry.svc:5000/open-cluster-management/dynamic-scoring-controller-rhel9:latest
+                - name: OPERAND_IMAGE_DYNAMIC_SCORING_SAMPLE_SCORER
+                  value: image-registry.openshift-image-registry.svc:5000/open-cluster-management/dynamic-scoring-sample-scorer-rhel9:latest
                 - name: OPERAND_IMAGE_ENDPOINT_MONITORING_OPERATOR
                   value: image-registry.openshift-image-registry.svc:5000/open-cluster-management/endpoint-monitoring-rhel9-operator:latest
                 - name: OPERAND_IMAGE_GOVERNANCE_POLICY_ADDON_CONTROLLER
@@ -2122,6 +2128,12 @@ spec:
     image: image-registry.openshift-image-registry.svc:5000/open-cluster-management/config-policy-controller-rhel9:latest
   - name: console
     image: image-registry.openshift-image-registry.svc:5000/open-cluster-management/console-rhel9:latest
+  - name: dynamic_scoring_addon
+    image: image-registry.openshift-image-registry.svc:5000/open-cluster-management/dynamic-scoring-addon-rhel9:latest
+  - name: dynamic_scoring_controller
+    image: image-registry.openshift-image-registry.svc:5000/open-cluster-management/dynamic-scoring-controller-rhel9:latest
+  - name: dynamic_scoring_sample_scorer
+    image: image-registry.openshift-image-registry.svc:5000/open-cluster-management/dynamic-scoring-sample-scorer-rhel9:latest
   - name: endpoint_monitoring_operator
     image: image-registry.openshift-image-registry.svc:5000/open-cluster-management/endpoint-monitoring-rhel9-operator:latest
   - name: governance_policy_addon_controller
