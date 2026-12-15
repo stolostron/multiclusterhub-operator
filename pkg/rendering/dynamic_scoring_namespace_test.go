@@ -1,7 +1,6 @@
 package renderer
 
 import (
-	"os"
 	"testing"
 
 	v1 "github.com/stolostron/multiclusterhub-operator/api/v1"
@@ -33,8 +32,8 @@ func TestDynamicScoringChartsUseFixedNamespace(t *testing.T) {
 			Namespace: "open-cluster-management",
 		},
 	}
-	os.Setenv("POD_NAMESPACE", "open-cluster-management")
-	os.Setenv("DIRECTORY_OVERRIDE", "../templates")
+	t.Setenv("POD_NAMESPACE", "open-cluster-management")
+	t.Setenv("DIRECTORY_OVERRIDE", "../templates")
 	t.Setenv("ACM_HUB_OCP_VERSION", "4.10.0")
 
 	testImages := map[string]string{}
@@ -126,8 +125,8 @@ func TestDynamicScoringNamespaceOwnedByExactlyOneChart(t *testing.T) {
 			Namespace: "open-cluster-management",
 		},
 	}
-	os.Setenv("POD_NAMESPACE", "open-cluster-management")
-	os.Setenv("DIRECTORY_OVERRIDE", "../templates")
+	t.Setenv("POD_NAMESPACE", "open-cluster-management")
+	t.Setenv("DIRECTORY_OVERRIDE", "../templates")
 	t.Setenv("ACM_HUB_OCP_VERSION", "4.10.0")
 
 	testImages := map[string]string{}

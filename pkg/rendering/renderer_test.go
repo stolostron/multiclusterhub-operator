@@ -91,11 +91,11 @@ func TestRender(t *testing.T) {
 	containsHTTP := false
 	containsHTTPS := false
 	containsNO := false
-	os.Setenv("POD_NAMESPACE", "default")
-	os.Setenv("HTTP_PROXY", "test1")
-	os.Setenv("HTTPS_PROXY", "test2")
-	os.Setenv("NO_PROXY", "test3")
-	os.Setenv("DIRECTORY_OVERRIDE", "../templates")
+	t.Setenv("POD_NAMESPACE", "default")
+	t.Setenv("HTTP_PROXY", "test1")
+	t.Setenv("HTTPS_PROXY", "test2")
+	t.Setenv("NO_PROXY", "test3")
+	t.Setenv("DIRECTORY_OVERRIDE", "../templates")
 	t.Setenv("ACM_HUB_OCP_VERSION", "4.10.0")
 
 	testImages := map[string]string{}
@@ -137,7 +137,7 @@ func TestRender(t *testing.T) {
 			if !tolerationEquality {
 				t.Fatalf("Toleration did not propagate to the deployments use")
 			}
-			if deployment.Namespace != mchNamespace && deployment.Namespace != "open-cluster-management-dsf" && deployment.Name != "cluster-backup-chart-clusterbackup" {
+			if deployment.Namespace != mchNamespace && deployment.Namespace != utils.DynamicScoringNamespace && deployment.Name != "cluster-backup-chart-clusterbackup" {
 				t.Fatalf("Namespace did not propagate to the deployments use")
 			}
 			if utils.Contains(proxyList, deployment.ObjectMeta.Name) {
@@ -211,7 +211,7 @@ func TestRender(t *testing.T) {
 				if !tolerationEquality {
 					t.Fatalf("Toleration did not propagate to the deployments use")
 				}
-				if deployment.Namespace != mchNamespace && deployment.Namespace != "open-cluster-management-dsf" && deployment.Name != "cluster-backup-chart-clusterbackup" {
+				if deployment.Namespace != mchNamespace && deployment.Namespace != utils.DynamicScoringNamespace && deployment.Name != "cluster-backup-chart-clusterbackup" {
 					t.Fatalf("Namespace did not propagate to the deployments use")
 				}
 
@@ -247,13 +247,6 @@ func TestRender(t *testing.T) {
 
 		}
 	}
-
-	os.Unsetenv("HTTP_PROXY")
-	os.Unsetenv("HTTPS_PROXY")
-	os.Unsetenv("NO_PROXY")
-	os.Unsetenv("POD_NAMESPACE")
-	os.Unsetenv("DIRECTORY_OVERRIDE")
-	os.Unsetenv("ACM_HUB_OCP_VERSION")
 
 }
 
@@ -397,6 +390,8 @@ func TestRenderCRDs(t *testing.T) {
 }
 
 func TestOADPAnnotation(t *testing.T) {
+	t.Setenv("ACM_HUB_OCP_VERSION", "")
+
 	oadp := `{"channel": "stable-1.0", "installPlanApproval": "Manual", "name": "redhat-oadp-operator2", "source": "redhat-operators2", "sourceNamespace": "openshift-marketplace2", "startingCSV": "test-csv"}`
 	mch := &v1.MultiClusterHub{
 		ObjectMeta: metav1.ObjectMeta{
@@ -441,14 +436,14 @@ func TestOADPAnnotation(t *testing.T) {
 
 	// These should all be the defaults (no overrides)
 	// no ACM_HUB_OCP_VERSION set, should return stable channel
-	os.Unsetenv("ACM_HUB_OCP_VERSION")
+	t.Setenv("ACM_HUB_OCP_VERSION", "")
 	test1, test2, test3, test4, test5, test6 = GetOADPConfig(mch)
 	if test2 != defaultOADPStableChannel {
 		t.Error("Cluster Backup missing OADP overrides for 1.4 channel on unknown version of ocp")
 	}
 
 	// fake the ocp version to 4.18.0, it should result in stable-1.4 channel
-	os.Setenv("ACM_HUB_OCP_VERSION", "4.18.0")
+	t.Setenv("ACM_HUB_OCP_VERSION", "4.18.0")
 	test1, test2, test3, test4, test5, test6 = GetOADPConfig(mch)
 
 	if test1 != defaultOADPName {
@@ -476,14 +471,14 @@ func TestOADPAnnotation(t *testing.T) {
 	}
 
 	// fake the ocp version to 4.30.0, it should result in stable channel
-	os.Setenv("ACM_HUB_OCP_VERSION", "4.30.0")
+	t.Setenv("ACM_HUB_OCP_VERSION", "4.30.0")
 	test1, test2, test3, test4, test5, test6 = GetOADPConfig(mch)
 	if test2 != defaultOADPStableChannel {
 		t.Error("Cluster Backup missing OADP overrides for stable channel on ocp 4.30")
 	}
 
 	// fake the ocp version to something starting with anything other than 1.4, it should result in stable channel
-	os.Setenv("ACM_HUB_OCP_VERSION", "5.1.0")
+	t.Setenv("ACM_HUB_OCP_VERSION", "5.1.0")
 	test1, test2, test3, test4, test5, test6 = GetOADPConfig(mch)
 	if test2 != defaultOADPStableChannel {
 		t.Error("Cluster Backup missing OADP overrides for stable channel on ocp 5.1.0")
