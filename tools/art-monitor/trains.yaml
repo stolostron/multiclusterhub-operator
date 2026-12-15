@@ -19,6 +19,9 @@ trains:
   - version: "5.1"
     ocp: "5.1"
 
+  - version: "5.2"
+    ocp: "5.2"
+
   - version: "5.0"
     ocp: "5.0"
     # mention: "@someone-else"  # Optional: override default mention for this train
