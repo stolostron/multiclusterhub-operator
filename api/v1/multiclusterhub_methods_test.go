@@ -14,8 +14,22 @@ func TestMCEComponentsAreBackplaneComponents(t *testing.T) {
 	}
 
 	for _, component := range MCEComponents {
-		if _, found := backplaneComponents[component]; !found {
-			t.Errorf("MCE component %q is not a valid backplane component", component)
+		target := MCEComponentName(component)
+		if _, found := backplaneComponents[target]; !found {
+			t.Errorf("MCE component %q maps to invalid backplane component %q", component, target)
+		}
+	}
+}
+
+func TestMCEComponentsDoNotUseMCHComponentNames(t *testing.T) {
+	mchComponents := make(map[string]struct{}, len(MCHComponents))
+	for _, component := range MCHComponents {
+		mchComponents[component] = struct{}{}
+	}
+
+	for _, component := range MCEComponents {
+		if _, found := mchComponents[component]; found {
+			t.Errorf("MCE component %q collides with an MCH component", component)
 		}
 	}
 }

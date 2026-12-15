@@ -49,7 +49,7 @@ const (
 	MCEClusterAPIProviderKubeVirtPreview          string = "cluster-api-provider-kubevirt-preview"
 	MCEClusterAPIProviderOpenshiftAssisted        string = "cluster-api-provider-openshift-assisted"
 	MCEClusterAPIProviderOpenshiftAssistedPreview string = "cluster-api-provider-openshift-assisted-preview"
-	MCEClusterLifecycle                           string = "cluster-lifecycle"
+	MCEClusterLifecycle                           string = "cluster-lifecycle-mce"
 	MCEClusterManager                             string = "cluster-manager"
 	MCEClusterPermission                          string = "cluster-permission"
 	MCEClusterProxyAddon                          string = "cluster-proxy-addon"
@@ -67,6 +67,20 @@ const (
 	MCEServerFoundation                           string = "server-foundation"
 	IamPolicyController                           string = "iam-policy-controller"
 )
+
+const mceClusterLifecycleName = "cluster-lifecycle"
+
+var mceComponentNameOverrides = map[string]string{
+	MCEClusterLifecycle: mceClusterLifecycleName,
+}
+
+// MCEComponentName translates an MCH component preference to an MCE component name.
+func MCEComponentName(name string) string {
+	if target, found := mceComponentNameOverrides[name]; found {
+		return target
+	}
+	return name
+}
 
 // MCHComponents is a slice containing component names specific to the "MCH" category.
 var MCHComponents = []string{

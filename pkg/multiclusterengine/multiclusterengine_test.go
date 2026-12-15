@@ -407,7 +407,7 @@ func TestRenderMultiClusterEngine(t *testing.T) {
 		g.Expect(got.Spec.Overrides.Components).To(gomega.ContainElement(
 			mcev1.ComponentConfig{Name: operatorv1.MCEClusterAPIProviderOpenshiftAssistedPreview, Enabled: false}))
 		g.Expect(got.Spec.Overrides.Components).To(gomega.ContainElement(
-			mcev1.ComponentConfig{Name: operatorv1.MCEClusterLifecycle, Enabled: true}))
+			mcev1.ComponentConfig{Name: mcev1.ClusterLifecycle, Enabled: true}))
 		g.Expect(got.Spec.Overrides.Components).To(gomega.ContainElement(
 			mcev1.ComponentConfig{Name: operatorv1.MCEHypershift, Enabled: false}))
 	})

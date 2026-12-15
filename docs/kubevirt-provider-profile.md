@@ -6,13 +6,13 @@ resource. It is not a separate CLI mode or a new MultiClusterHub field.
 
 ## Component mapping
 
-| MultiClusterEngine component | Purpose |
+| MCH preference | Purpose |
 | --- | --- |
 | `cluster-api` | CAPI core controllers and CRDs |
 | `cluster-api-provider-kubevirt` | CAPK controllers and CRDs |
 | `cluster-api-provider-openshift-assisted` | CAPOA bootstrap and control-plane controllers |
 | `assisted-service` | Assisted Service APIs and controller |
-| `cluster-lifecycle` | Cluster lifecycle components |
+| `cluster-lifecycle-mce` | MCE cluster lifecycle components |
 | `hive` | Hive cluster provisioning and lifecycle |
 | `hypershift` | Optional HyperShift deployment and coexistence validation |
 
@@ -20,6 +20,11 @@ The `-preview` names remain valid admission aliases. Backplane promotes an
 enabled preview preference to its stable component during reconciliation and
 prunes the preview entry. Users should prefer the stable names for new
 configuration.
+
+MCH translates `cluster-lifecycle-mce` to the MCE component name
+`cluster-lifecycle`. The existing MCH `cluster-lifecycle` preference continues
+to control the ACM klusterlet-addon-controller chart and is not forwarded to
+MCE.
 
 ## Example
 
@@ -43,7 +48,7 @@ spec:
         enabled: true
       - name: assisted-service
         enabled: true
-      - name: cluster-lifecycle
+      - name: cluster-lifecycle-mce
         enabled: true
       - name: hive
         enabled: true
@@ -51,7 +56,7 @@ spec:
         enabled: true
 ```
 
-Remove the `hypershift` preference for a CAPOA+CAPK-only management cluster.
+Set `hypershift` to `enabled: false` for a CAPOA+CAPK-only management cluster.
 The supported validation topology retains `hypershift: true` and creates a
 CAPOA-KubeVirt tenant and an HCP-KubeVirt tenant concurrently.
 
@@ -62,6 +67,10 @@ preference lets MultiClusterEngine apply its defaults. Current MCE defaults
 enable CAPI, CAPK, CAPOA, Assisted Service, cluster-lifecycle, Hive, and
 HyperShift in standalone mode. An explicit `enabled: false` preference is
 always preserved and is not replaced by a default.
+
+Removing an MCH preference does not clear a value that was already written to
+the managed MCE resource. To change an existing preference, set it explicitly
+to the desired value.
 
 HyperShift is not required to create a CAPOA-KubeVirt tenant. It remains
 optional so a management cluster can run only the CAPOA+CAPK profile, but the
@@ -75,8 +84,8 @@ each type concurrently.
 - **Disable:** Set the relevant component preferences to `enabled: false`. MCE
   removes its owned deployments, RBAC, and webhooks, while retaining CRDs and
   other shared objects still required by HyperShift or existing tenants.
-- **Re-enable:** Remove the explicit disabled preference or set it back to
-  `enabled: true`; MCE reconciles the same generated chart and image lineage.
+- **Re-enable:** Set the preference back to `enabled: true`; MCE reconciles the
+  same generated chart and image lineage.
 - **Upgrade:** MCH forwards only explicit preferences and never synthesizes or
   removes a user override. Backplane preserves compatible CRD storage versions
   and contract labels during upgrades.

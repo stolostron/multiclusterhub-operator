@@ -484,7 +484,7 @@ func GetMCEComponents(mch *operatorsv1.MultiClusterHub) []mcev1.ComponentConfig 
 			transition to MCE.
 		*/
 		if mch.ComponentPresent(n) {
-			config = append(config, mcev1.ComponentConfig{Name: n, Enabled: mch.Enabled(n)})
+			config = append(config, mcev1.ComponentConfig{Name: operatorsv1.MCEComponentName(n), Enabled: mch.Enabled(n)})
 		}
 	}
 

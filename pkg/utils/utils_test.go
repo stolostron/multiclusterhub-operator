@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	configv1 "github.com/openshift/api/config/v1"
+	mcev1 "github.com/stolostron/backplane-operator/api/v1"
 	mchv1 "github.com/stolostron/multiclusterhub-operator/api/v1"
 	resources "github.com/stolostron/multiclusterhub-operator/test/unit-tests"
 
@@ -403,7 +404,7 @@ func TestGetMCEComponents(t *testing.T) {
 		mchv1.MCEClusterAPIProviderKubeVirtPreview:          false,
 		mchv1.MCEClusterAPIProviderOpenshiftAssisted:        true,
 		mchv1.MCEClusterAPIProviderOpenshiftAssistedPreview: false,
-		mchv1.MCEClusterLifecycle:                           true,
+		mcev1.ClusterLifecycle:                              true,
 		mchv1.MCEHypershift:                                 false,
 		mchv1.MCELocalCluster:                               true,
 	}
@@ -417,6 +418,22 @@ func TestGetMCEComponents(t *testing.T) {
 		}
 		if component.Enabled != enabled {
 			t.Errorf("GetMCEComponents() component %q enabled = %v, want %v", component.Name, component.Enabled, enabled)
+		}
+	}
+
+	mch = &mchv1.MultiClusterHub{
+		Spec: mchv1.MultiClusterHubSpec{
+			Overrides: &mchv1.Overrides{
+				Components: []mchv1.ComponentConfig{
+					{Name: mchv1.ClusterLifecycle, Enabled: true},
+				},
+			},
+		},
+	}
+	config = GetMCEComponents(mch)
+	for _, component := range config {
+		if component.Name == mcev1.ClusterLifecycle {
+			t.Error("GetMCEComponents() must not forward the MCH cluster-lifecycle component to MCE")
 		}
 	}
 
