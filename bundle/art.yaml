@@ -60,7 +60,7 @@ external-images:
   replace: "registry.redhat.io/openshift4/ose-kube-rbac-proxy-rhel9:v4.20.0-202611201826.p2.g414ba4c.assembly.stream.el9"
 - name: volsync
   search: "image-registry.openshift-image-registry.svc:5000/open-cluster-management/volsync:latest"
-  replace: "registry.redhat.io/rhacm2/volsync-rhel9:v0.15"
+  replace: "registry.redhat.io/rhacm2/volsync-rhel9:v0.14"
 # 2.15 ships COO obo-prometheus, not rhacm2/obo-prometheus-rhel9-operator.
 - name: obo-prometheus-rhel9-operator
   search: "image-registry.openshift-image-registry.svc:5000/open-cluster-management/obo-prometheus-rhel9-operator:latest"
