@@ -197,6 +197,7 @@ func GetTestImages() []string {
 		"multicloud_integrations", "mtv_integrations", "multicluster_operators_channel", "multicluster_operators_subscription",
 		"multicluster_observability_operator", "cluster_permission", "siteconfig_operator", "submariner_addon", "acm_cli",
 		"multicluster_role_assignment", "postgresql_16", "dynamic_scoring_addon", "dynamic_scoring_controller", "dynamic_scoring_sample_scorer",
+		"metrics_inspector",
 	}
 }
 
