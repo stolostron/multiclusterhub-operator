@@ -771,20 +771,19 @@ var _ = Describe("MultiClusterHub controller", func() {
 			}, timeout, interval).Should(Succeed())
 
 			By("Updating MCH to disable search")
-			Eventually(func() bool {
-				err := k8sClient.Get(ctx, resources.MCHLookupKey, createdMCH)
-				return err == nil
-			}, timeout, interval).Should(BeTrue())
-
-			createdMCH.Disable(operatorv1.Console)
-			createdMCH.Disable(operatorv1.GRC)
-			createdMCH.Disable(operatorv1.Insights)
-			createdMCH.Disable(operatorv1.Search)
-			createdMCH.Disable(operatorv1.ClusterLifecycle)
-			createdMCH.Disable(operatorv1.MultiClusterObservability)
-			createdMCH.Disable(operatorv1.Volsync)
-
-			Expect(k8sClient.Update(ctx, createdMCH)).Should(Succeed())
+			Eventually(func() error {
+				if err := k8sClient.Get(ctx, resources.MCHLookupKey, createdMCH); err != nil {
+					return err
+				}
+				createdMCH.Disable(operatorv1.Console)
+				createdMCH.Disable(operatorv1.GRC)
+				createdMCH.Disable(operatorv1.Insights)
+				createdMCH.Disable(operatorv1.Search)
+				createdMCH.Disable(operatorv1.ClusterLifecycle)
+				createdMCH.Disable(operatorv1.MultiClusterObservability)
+				createdMCH.Disable(operatorv1.Volsync)
+				return k8sClient.Update(ctx, createdMCH)
+			}, timeout, interval).Should(Succeed())
 
 			By("Pausing MCH to pause reconciliation")
 			Eventually(func() bool {
