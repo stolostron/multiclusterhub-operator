@@ -24,6 +24,7 @@ jobs:
     strategy:
       matrix:
         branch: [
+            'release-5.1',
             'release-5.0',
             'release-2.17',
             'release-2.16',
