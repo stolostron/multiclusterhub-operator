@@ -106,6 +106,12 @@ rules:
   verbs:
   - impersonate
 - apiGroups:
+  - authentication.k8s.io
+  resources:
+  - serviceaccounts
+  verbs:
+  - impersonate:serviceaccount
+- apiGroups:
   - user.openshift.io
   resources:
   - users
@@ -115,9 +121,30 @@ rules:
 - apiGroups:
   - authentication.k8s.io
   resources:
+  - users
+  - groups
+  verbs:
+  - impersonate:user-info
+- apiGroups:
+  - authentication.k8s.io
+  resources:
+  - userextras/*
+  verbs:
+  - impersonate
+  - impersonate:user-info
+- apiGroups:
+  - authentication.k8s.io
+  resources:
   - uids
   verbs:
   - impersonate
+- apiGroups:
+  - clusterview.open-cluster-management.io
+  resources:
+  - userpermissions
+  verbs:
+  - impersonate-on:serviceaccount:get
+  - impersonate-on:user-info:get
 - apiGroups:
   - forklift.konveyor.io
   resources:

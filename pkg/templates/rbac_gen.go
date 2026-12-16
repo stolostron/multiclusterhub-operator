@@ -236,6 +236,8 @@ package main
 //+kubebuilder:rbac:groups=argoproj.io,resources=applications;applicationsets;argocds,verbs=list;watch
 //+kubebuilder:rbac:groups=argoproj.io,resources=appprojects,verbs=get;list;watch
 //+kubebuilder:rbac:groups=argoproj.io,resources=appprojects,verbs=get;list;watch
+//+kubebuilder:rbac:groups=authentication.k8s.io,resources=serviceaccounts,verbs="impersonate:serviceaccount"
+//+kubebuilder:rbac:groups=authentication.k8s.io,resources=serviceaccounts,verbs="impersonate:serviceaccount"
 //+kubebuilder:rbac:groups=authentication.k8s.io,resources=tokenreviews,verbs=create
 //+kubebuilder:rbac:groups=authentication.k8s.io,resources=tokenreviews,verbs=create
 //+kubebuilder:rbac:groups=authentication.k8s.io,resources=tokenreviews,verbs=create
@@ -250,6 +252,10 @@ package main
 //+kubebuilder:rbac:groups=authentication.k8s.io,resources=tokenreviews,verbs=create
 //+kubebuilder:rbac:groups=authentication.k8s.io,resources=uids,verbs=impersonate
 //+kubebuilder:rbac:groups=authentication.k8s.io,resources=uids,verbs=impersonate
+//+kubebuilder:rbac:groups=authentication.k8s.io,resources=userextras/*,verbs=impersonate;"impersonate:user-info"
+//+kubebuilder:rbac:groups=authentication.k8s.io,resources=userextras/*,verbs=impersonate;"impersonate:user-info"
+//+kubebuilder:rbac:groups=authentication.k8s.io,resources=users;groups,verbs="impersonate:user-info"
+//+kubebuilder:rbac:groups=authentication.k8s.io,resources=users;groups,verbs="impersonate:user-info"
 //+kubebuilder:rbac:groups=authentication.k8s.io;authorization.k8s.io,resources=uids;userextras/authentication.kubernetes.io/credential-id;userextras/authentication.kubernetes.io/node-name;userextras/authentication.kubernetes.io/node-uid;userextras/authentication.kubernetes.io/pod-name;userextras/authentication.kubernetes.io/pod-uid,verbs=impersonate
 //+kubebuilder:rbac:groups=authentication.k8s.io;authorization.k8s.io,resources=uids;userextras/authentication.kubernetes.io/credential-id;userextras/authentication.kubernetes.io/node-name;userextras/authentication.kubernetes.io/node-uid;userextras/authentication.kubernetes.io/pod-name;userextras/authentication.kubernetes.io/pod-uid,verbs=impersonate
 //+kubebuilder:rbac:groups=authentication.open-cluster-management.io,resources=managedserviceaccounts,verbs=create;delete;get
@@ -348,6 +354,8 @@ package main
 //+kubebuilder:rbac:groups=cluster.open-cluster-management.io,resources=placements,verbs=list;watch;delete
 //+kubebuilder:rbac:groups=clusterview.open-cluster-management.io,resources=managedclusters;kubevirtprojects;userpermissions,verbs=get;list;watch
 //+kubebuilder:rbac:groups=clusterview.open-cluster-management.io,resources=managedclusters;kubevirtprojects;userpermissions,verbs=get;list;watch
+//+kubebuilder:rbac:groups=clusterview.open-cluster-management.io,resources=userpermissions,verbs="impersonate-on:serviceaccount:get";"impersonate-on:user-info:get"
+//+kubebuilder:rbac:groups=clusterview.open-cluster-management.io,resources=userpermissions,verbs="impersonate-on:serviceaccount:get";"impersonate-on:user-info:get"
 //+kubebuilder:rbac:groups=clusterview.open-cluster-management.io,resources=userpermissions,verbs=get;list
 //+kubebuilder:rbac:groups=clusterview.open-cluster-management.io,resources=userpermissions,verbs=get;list
 //+kubebuilder:rbac:groups=config.openshift.io,resources=*;infrastructures,verbs=*
