@@ -333,6 +333,26 @@ func TestTrackedNamespaces(t *testing.T) {
 			mch:  &mchv1.MultiClusterHub{ObjectMeta: metav1.ObjectMeta{Namespace: "test"}},
 			want: []string{"test"},
 		},
+		{
+			name: "Includes DSF namespace when framework is enabled",
+			mch: &mchv1.MultiClusterHub{
+				ObjectMeta: metav1.ObjectMeta{Namespace: "test"},
+				Spec: mchv1.MultiClusterHubSpec{Overrides: &mchv1.Overrides{Components: []mchv1.ComponentConfig{{
+					Name: mchv1.DynamicScoringFrameworkPreview, Enabled: true,
+				}}}},
+			},
+			want: []string{"test", DynamicScoringNamespace},
+		},
+		{
+			name: "Includes DSF namespace when sample scorer is enabled",
+			mch: &mchv1.MultiClusterHub{
+				ObjectMeta: metav1.ObjectMeta{Namespace: "test"},
+				Spec: mchv1.MultiClusterHubSpec{Overrides: &mchv1.Overrides{Components: []mchv1.ComponentConfig{{
+					Name: mchv1.DynamicScoringSampleScorerPreview, Enabled: true,
+				}}}},
+			},
+			want: []string{"test", DynamicScoringNamespace},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
