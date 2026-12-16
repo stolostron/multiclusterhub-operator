@@ -1,0 +1,10 @@
+apiVersion: addon.open-cluster-management.io/v1alpha1
+kind: AddOnDeploymentConfig
+metadata:
+  name: mtv-operator-template-values
+  namespace: '{{ .Values.global.namespace }}'
+spec:
+  agentInstallNamespace: ''
+  customizedVariables:
+  - name: MTV_TEMPLATE_START
+    value: '{{ print "{" "{" }}'

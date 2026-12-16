@@ -12,6 +12,10 @@ spec:
   - group: addon.open-cluster-management.io
     name: mtv-operator
     resource: addontemplates
+  - group: addon.open-cluster-management.io
+    name: mtv-operator-template-values
+    namespace: '{{ default "open-cluster-management" .Values.global.namespace }}'
+    resource: addondeploymentconfigs
   installStrategy:
     placements:
     - name: openshift-mtv
