@@ -1025,9 +1025,25 @@ spec:
                 type: object
               externalDBInstance:
                 description: |-
-                  Not currently supported. Reserved for future use.
-                  Secret should contain connection parameters [db_host, db_port, db_user, db_password, db_name, ca_cert]
-                  Not supported for development preview.
+                  [Development Preview] External PostgreSQL integration is not yet supported.
+
+                  Name of a Secret, in the same namespace as this Search CR, holding
+                  the connection details for an external PostgreSQL instance (version 16 or later).
+
+                  Reader and writer roles connect to the same endpoint with different credentials.
+
+                  Required keys:
+                    database-host   Hostname of the PostgreSQL instance, for example "pg.example.com".
+                    database-name   Name of the database, for example "searchdb".
+                    writer-user     User with read/write access, used by search-indexer.
+                    writer-password Password for writer-user.
+                    reader-user     User with read-only access, used by search-v2-api.
+                    reader-password Password for reader-user.
+
+                  Optional keys:
+                    database-port   Port of the PostgreSQL instance. Defaults to 5432 when the
+                                    key is omitted. When the key is present it must be a number
+                                    between 1 and 65535; an empty value is rejected.
                 type: string
               imagePullPolicy:
                 description: |-
