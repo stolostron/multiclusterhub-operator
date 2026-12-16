@@ -92,10 +92,25 @@ func (r *MultiClusterHubReconciler) fetchChartLocation(component string) string 
 }
 
 // ensureComponentNamespaces creates namespaces for components that deploy to a separate namespace.
-// Must run before ensureNetworkPolicies so policies can target these namespaces.
+// Must run before component resources and NetworkPolicies are deployed.
 func (r *MultiClusterHubReconciler) ensureComponentNamespaces(m *operatorv1.MultiClusterHub) (ctrl.Result, error) {
 	if m.Enabled(operatorv1.ClusterBackup) {
 		result, err := r.ensureNamespaceAndPullSecret(m, BackupNamespace())
+		if result != (ctrl.Result{}) || err != nil {
+			return result, err
+		}
+	}
+	if m.Enabled(operatorv1.DynamicScoringFrameworkPreview) || m.Enabled(operatorv1.DynamicScoringSampleScorerPreview) {
+		dsfNamespace := &corev1.Namespace{
+			ObjectMeta: metav1.ObjectMeta{
+				Name: utils.DynamicScoringNamespace,
+				Labels: map[string]string{
+					"installer.name":      m.Name,
+					"installer.namespace": m.Namespace,
+				},
+			},
+		}
+		result, err := r.ensureNamespaceAndPullSecret(m, dsfNamespace)
 		if result != (ctrl.Result{}) || err != nil {
 			return result, err
 		}

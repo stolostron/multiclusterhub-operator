@@ -1590,6 +1590,45 @@ func Test_getComponentStatuses(t *testing.T) {
 	}
 }
 
+func TestGetComponentStatusesMatchesDeploymentNamespace(t *testing.T) {
+	hub := &operatorsv1.MultiClusterHub{
+		ObjectMeta: metav1.ObjectMeta{Namespace: "open-cluster-management"},
+		Spec: operatorsv1.MultiClusterHubSpec{Overrides: &operatorsv1.Overrides{Components: []operatorsv1.ComponentConfig{{
+			Name: operatorsv1.DynamicScoringFrameworkPreview, Enabled: true,
+		}}}},
+	}
+	availableDSFDeployment := &appsv1.Deployment{
+		ObjectMeta: metav1.ObjectMeta{
+			Name:      "dynamic-scoring-framework-controller",
+			Namespace: utils.DynamicScoringNamespace,
+		},
+		Status: appsv1.DeploymentStatus{Conditions: []appsv1.DeploymentCondition{{
+			Type: appsv1.DeploymentAvailable, Status: corev1.ConditionTrue, Reason: "MinimumReplicasAvailable",
+		}}},
+	}
+	wrongNamespaceDeployment := &appsv1.Deployment{
+		ObjectMeta: metav1.ObjectMeta{
+			Name:      availableDSFDeployment.Name,
+			Namespace: hub.Namespace,
+		},
+		Status: appsv1.DeploymentStatus{
+			UnavailableReplicas: 1,
+			Conditions: []appsv1.DeploymentCondition{{
+				Type: appsv1.DeploymentAvailable, Status: corev1.ConditionFalse, Reason: "MinimumReplicasUnavailable",
+			}},
+		},
+	}
+
+	components := getComponentStatuses(hub, []*appsv1.Deployment{
+		availableDSFDeployment,
+		wrongNamespaceDeployment,
+	}, nil, true, false, "")
+	status := components[availableDSFDeployment.Name]
+	if !status.Available {
+		t.Fatalf("DSF status was taken from same-named deployment in another namespace: %+v", status)
+	}
+}
+
 func TestCalculateMCEVersionCompliance(t *testing.T) {
 	registerScheme()
 

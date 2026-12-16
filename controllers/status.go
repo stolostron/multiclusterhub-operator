@@ -27,6 +27,7 @@ import (
 	"k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
+	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 )
 
@@ -481,9 +482,14 @@ func getComponentStatuses(hub *operatorsv1.MultiClusterHub, allDeps []*appsv1.De
 	allCRs map[string]*unstructured.Unstructured, ocpConsole, isSTSEnabled bool, olmVersion string) map[string]operatorsv1.StatusCondition {
 	components := newComponentList(hub, ocpConsole, isSTSEnabled, olmVersion)
 
-	for _, d := range allDeps {
-		if _, ok := components[d.Name]; ok {
-			components[d.Name] = mapDeployment(d)
+	deploymentsByKey := make(map[types.NamespacedName]*appsv1.Deployment, len(allDeps))
+	for _, deployment := range allDeps {
+		key := types.NamespacedName{Name: deployment.Name, Namespace: deployment.Namespace}
+		deploymentsByKey[key] = deployment
+	}
+	for _, deploymentKey := range utils.GetDeploymentsForStatus(hub, ocpConsole, isSTSEnabled) {
+		if deployment, ok := deploymentsByKey[deploymentKey]; ok {
+			components[deploymentKey.Name] = mapDeployment(deployment)
 		}
 	}
 

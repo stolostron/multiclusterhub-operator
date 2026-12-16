@@ -207,6 +207,9 @@ func TrackedNamespaces(m *operatorsv1.MultiClusterHub) []string {
 	if m.Enabled(operatorsv1.ClusterBackup) {
 		trackedNamespaces = append(trackedNamespaces, ClusterSubscriptionNamespace)
 	}
+	if m.Enabled(operatorsv1.DynamicScoringFrameworkPreview) || m.Enabled(operatorsv1.DynamicScoringSampleScorerPreview) {
+		trackedNamespaces = append(trackedNamespaces, DynamicScoringNamespace)
+	}
 	return trackedNamespaces
 }
 
