@@ -8,7 +8,7 @@ CONFIG ?=
 VERBOSE_VALIDATION ?=
 
 PIPELINE_REPO ?= pipeline
-PIPELINE_BRANCH ?= 5.1-integration
+PIPELINE_BRANCH ?= 5.2-integration
 
 # Bundle branch configuration
 # Derive current development version from COMPONENT_VERSION file
