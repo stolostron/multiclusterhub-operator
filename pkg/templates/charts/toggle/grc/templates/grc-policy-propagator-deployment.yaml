@@ -147,13 +147,13 @@ spec:
         - mountPath: "/var/run/metrics-cert"
           name: metrics-cert
           readOnly: true
-        - name: tmp
-          mountPath: "/tmp"
+        - mountPath: "/tmp/hub-templates"
+          name: hub-templates
         - mountPath: /tmp/k8s-webhook-server/serving-certs
           name: cert
           readOnly: true
       volumes:
-      - name: tmp
+      - name: hub-templates
         emptyDir: {}
       - name: metrics-cert
         secret:
