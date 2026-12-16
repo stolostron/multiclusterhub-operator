@@ -9,17 +9,15 @@ resource. It is not a separate CLI mode or a new MultiClusterHub field.
 | MCH preference | Purpose |
 | --- | --- |
 | `cluster-api` | CAPI core controllers and CRDs |
-| `cluster-api-provider-kubevirt` | CAPK controllers and CRDs |
+| `cluster-api-provider-kubevirt-preview` | CAPK controllers and CRDs |
 | `cluster-api-provider-openshift-assisted` | CAPOA bootstrap and control-plane controllers |
 | `assisted-service` | Assisted Service APIs and controller |
 | `cluster-lifecycle-mce` | MCE cluster lifecycle components |
 | `hive` | Hive cluster provisioning and lifecycle |
 | `hypershift` | Optional HyperShift deployment and coexistence validation |
 
-The `-preview` names remain valid admission aliases. Backplane promotes an
-enabled preview preference to its stable component during reconciliation and
-prunes the preview entry. Users should prefer the stable names for new
-configuration.
+The preview name is the only user-facing CAPK preference. MCE keeps the
+preference and does not normalize it to another component name.
 
 MCH translates `cluster-lifecycle-mce` to the MCE component name
 `cluster-lifecycle`. The existing MCH `cluster-lifecycle` preference continues
@@ -28,8 +26,8 @@ MCE.
 
 ## Example
 
-For a fresh installation, omit these component preferences to accept the
-Tech Preview defaults. To pin the complete profile explicitly, use:
+For a fresh installation, enable the Tech Preview CAPK preference explicitly.
+To pin the complete profile explicitly, use:
 
 ```yaml
 apiVersion: operator.open-cluster-management.io/v1
@@ -42,7 +40,7 @@ spec:
     components:
       - name: cluster-api
         enabled: true
-      - name: cluster-api-provider-kubevirt
+      - name: cluster-api-provider-kubevirt-preview
         enabled: true
       - name: cluster-api-provider-openshift-assisted
         enabled: true
@@ -62,11 +60,11 @@ CAPOA-KubeVirt tenant and an HCP-KubeVirt tenant concurrently.
 
 ## Default enablement
 
-For the 5.1 Tech Preview profile, omitting a KubeVirt provider component
-preference lets MultiClusterEngine apply its defaults. Current MCE defaults
-enable CAPI, CAPK, CAPOA, Assisted Service, cluster-lifecycle, Hive, and
-HyperShift in standalone mode. An explicit `enabled: false` preference is
-always preserved and is not replaced by a default.
+For the 5.1 Tech Preview profile, omitting the CAPK preference leaves CAPK
+disabled. Current MCE defaults enable CAPI, CAPOA, Assisted Service,
+cluster-lifecycle, Hive, and HyperShift in standalone mode. An explicit
+`enabled: false` preference is always preserved and is not replaced by a
+default.
 
 Removing an MCH preference does not clear a value that was already written to
 the managed MCE resource. To change an existing preference, set it explicitly
@@ -79,8 +77,8 @@ each type concurrently.
 
 ## Lifecycle behavior
 
-- **Enable:** Set the stable component preferences to `enabled: true`, or omit
-  them to accept the 5.1 Tech Preview defaults.
+- **Enable:** Set the component preferences to `enabled: true`. CAPK always
+  requires the preview preference to be set explicitly.
 - **Disable:** Set the relevant component preferences to `enabled: false`. MCE
   removes its owned deployments, RBAC, and webhooks, while retaining CRDs and
   other shared objects still required by HyperShift or existing tenants.

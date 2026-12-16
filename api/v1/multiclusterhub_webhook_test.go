@@ -228,8 +228,14 @@ var _ = Describe("Multiclusterhub webhook", func() {
 
 			mch.Spec.Overrides = &Overrides{
 				Components: []ComponentConfig{
-					{Name: MCEClusterAPIProviderKubeVirt, Enabled: true},
-					{Name: MCEClusterAPIProviderKubeVirtPreview, Enabled: false},
+					{Name: "cluster-api-provider-kubevirt", Enabled: true},
+				},
+			}
+			Expect(k8sClient.Update(ctx, mch)).NotTo(Succeed(), "stable CAPK component must be rejected")
+
+			mch.Spec.Overrides = &Overrides{
+				Components: []ComponentConfig{
+					{Name: MCEClusterAPIProviderKubeVirtPreview, Enabled: true},
 					{Name: MCEClusterAPIProviderOpenshiftAssisted, Enabled: true},
 					{Name: MCEClusterAPIProviderOpenshiftAssistedPreview, Enabled: false},
 					{Name: MCEClusterLifecycle, Enabled: true},

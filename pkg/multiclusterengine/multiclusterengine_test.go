@@ -375,8 +375,7 @@ func TestRenderMultiClusterEngine(t *testing.T) {
 	}
 	mch.Spec.Overrides = &operatorv1.Overrides{
 		Components: []operatorv1.ComponentConfig{
-			{Name: operatorv1.MCEClusterAPIProviderKubeVirt, Enabled: true},
-			{Name: operatorv1.MCEClusterAPIProviderKubeVirtPreview, Enabled: false},
+			{Name: operatorv1.MCEClusterAPIProviderKubeVirtPreview, Enabled: true},
 			{Name: operatorv1.MCEClusterAPIProviderOpenshiftAssisted, Enabled: true},
 			{Name: operatorv1.MCEClusterAPIProviderOpenshiftAssistedPreview, Enabled: false},
 			{Name: operatorv1.MCEClusterLifecycle, Enabled: true},
@@ -399,9 +398,7 @@ func TestRenderMultiClusterEngine(t *testing.T) {
 	t.Run("Overwrite some fields", func(t *testing.T) {
 		g.Expect(got.Annotations["imageRepository"]).To(gomega.Equal(mch.Annotations["mch-imageRepository"]), "Override annotations should be updated")
 		g.Expect(got.Spec.Overrides.Components).To(gomega.ContainElement(
-			mcev1.ComponentConfig{Name: operatorv1.MCEClusterAPIProviderKubeVirt, Enabled: true}))
-		g.Expect(got.Spec.Overrides.Components).To(gomega.ContainElement(
-			mcev1.ComponentConfig{Name: operatorv1.MCEClusterAPIProviderKubeVirtPreview, Enabled: false}))
+			mcev1.ComponentConfig{Name: operatorv1.MCEClusterAPIProviderKubeVirtPreview, Enabled: true}))
 		g.Expect(got.Spec.Overrides.Components).To(gomega.ContainElement(
 			mcev1.ComponentConfig{Name: operatorv1.MCEClusterAPIProviderOpenshiftAssisted, Enabled: true}))
 		g.Expect(got.Spec.Overrides.Components).To(gomega.ContainElement(

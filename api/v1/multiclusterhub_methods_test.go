@@ -34,6 +34,21 @@ func TestMCEComponentsDoNotUseMCHComponentNames(t *testing.T) {
 	}
 }
 
+func TestMCEComponentsExposeCAPKOnlyAsPreview(t *testing.T) {
+	previewFound := false
+	for _, component := range MCEComponents {
+		if component == MCEClusterAPIProviderKubeVirtPreview {
+			previewFound = true
+		}
+		if component == "cluster-api-provider-kubevirt" {
+			t.Error("MCEComponents must not expose the stable CAPK component")
+		}
+	}
+	if !previewFound {
+		t.Error("MCEComponents must expose the Tech Preview CAPK component")
+	}
+}
+
 func TestMultiClusterHub_Prune(t *testing.T) {
 	tests := []struct {
 		name      string

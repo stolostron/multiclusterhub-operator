@@ -45,7 +45,6 @@ const (
 	MCEClusterAPIPreview                          string = "cluster-api-preview"
 	MCEClusterAPIProviderAWS                      string = "cluster-api-provider-aws"
 	MCEClusterAPIProviderAWSPreview               string = "cluster-api-provider-aws-preview"
-	MCEClusterAPIProviderKubeVirt                 string = "cluster-api-provider-kubevirt"
 	MCEClusterAPIProviderKubeVirtPreview          string = "cluster-api-provider-kubevirt-preview"
 	MCEClusterAPIProviderOpenshiftAssisted        string = "cluster-api-provider-openshift-assisted"
 	MCEClusterAPIProviderOpenshiftAssistedPreview string = "cluster-api-provider-openshift-assisted-preview"
@@ -110,7 +109,6 @@ var MCEComponents = []string{
 	MCEClusterAPIPreview,
 	MCEClusterAPIProviderAWS,
 	MCEClusterAPIProviderAWSPreview,
-	MCEClusterAPIProviderKubeVirt,
 	MCEClusterAPIProviderKubeVirtPreview,
 	MCEClusterAPIProviderOpenshiftAssisted,
 	MCEClusterAPIProviderOpenshiftAssistedPreview,

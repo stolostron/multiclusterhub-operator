@@ -388,8 +388,7 @@ func TestGetMCEComponents(t *testing.T) {
 		Spec: mchv1.MultiClusterHubSpec{
 			Overrides: &mchv1.Overrides{
 				Components: []mchv1.ComponentConfig{
-					{Name: mchv1.MCEClusterAPIProviderKubeVirt, Enabled: true},
-					{Name: mchv1.MCEClusterAPIProviderKubeVirtPreview, Enabled: false},
+					{Name: mchv1.MCEClusterAPIProviderKubeVirtPreview, Enabled: true},
 					{Name: mchv1.MCEClusterAPIProviderOpenshiftAssisted, Enabled: true},
 					{Name: mchv1.MCEClusterAPIProviderOpenshiftAssistedPreview, Enabled: false},
 					{Name: mchv1.MCEClusterLifecycle, Enabled: true},
@@ -400,8 +399,7 @@ func TestGetMCEComponents(t *testing.T) {
 	}
 	config := GetMCEComponents(mch)
 	want := map[string]bool{
-		mchv1.MCEClusterAPIProviderKubeVirt:                 true,
-		mchv1.MCEClusterAPIProviderKubeVirtPreview:          false,
+		mchv1.MCEClusterAPIProviderKubeVirtPreview:          true,
 		mchv1.MCEClusterAPIProviderOpenshiftAssisted:        true,
 		mchv1.MCEClusterAPIProviderOpenshiftAssistedPreview: false,
 		mcev1.ClusterLifecycle:                              true,
