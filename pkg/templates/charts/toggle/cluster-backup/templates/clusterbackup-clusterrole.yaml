@@ -24,7 +24,7 @@ rules:
 - apiGroups: [""]
   resources:
   - configmaps
-  verbs: [get, list, watch, update, delete]
+  verbs: [get, list, watch, create, update, delete]
 - apiGroups: [""]
   resources:
   - namespaces
@@ -124,6 +124,22 @@ rules:
   - clusterversions
   - apiservers
   verbs: [get, list, watch]
+
+# Operator validation (preflight check of required OLM operators before an ACM
+# restore): read installed Subscriptions/CSVs to record the operator inventory at
+# backup time, and CSVs/CRDs again at restore time to confirm each required operator
+# is installed and healthy on the restore cluster. Also covered by the catch-all rule
+# below, but declared explicitly so this requirement stays visible if that rule is
+# ever narrowed.
+- apiGroups: [operators.coreos.com]
+  resources:
+  - subscriptions
+  - clusterserviceversions
+  verbs: [get, list]
+- apiGroups: [apiextensions.k8s.io]
+  resources:
+  - customresourcedefinitions
+  verbs: [get, list]
 
 # Leader election
 - apiGroups: [coordination.k8s.io]
