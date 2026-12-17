@@ -27,10 +27,12 @@ import (
 
 	mcev1 "github.com/stolostron/backplane-operator/api/v1"
 	admissionregistration "k8s.io/api/admissionregistration/v1"
+	authorizationv1 "k8s.io/api/authorization/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/client-go/discovery"
+	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/rest"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -39,12 +41,19 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/webhook/admission"
 )
 
+const multiclusterHubsResource = "multiclusterhubs"
+
 type BlockDeletionResource struct {
 	Name            string
 	GVK             schema.GroupVersionKind
 	ExceptionTotal  int
 	NameExceptions  []string
 	LabelExceptions map[string]string
+}
+
+type subjectAccessReviewCreator interface {
+	Create(ctx context.Context, sar *authorizationv1.SubjectAccessReview,
+		opts metav1.CreateOptions) (*authorizationv1.SubjectAccessReview, error)
 }
 
 var (
@@ -85,10 +94,19 @@ var (
 var (
 	mchlog = log.Log.WithName("multiclusterhub-resource")
 	Client client.Client
+
+	// authChecker issues cluster-scoped authorization checks for MCH creation.
+	authChecker subjectAccessReviewCreator
 )
 
 func (r *MultiClusterHub) SetupWebhookWithManager(mgr ctrl.Manager) error {
 	Client = mgr.GetClient()
+	clientset, err := kubernetes.NewForConfig(mgr.GetConfig())
+	if err != nil {
+		return fmt.Errorf("unable to create clientset for MultiClusterHub authorization checks: %w", err)
+	}
+	authChecker = clientset.AuthorizationV1().SubjectAccessReviews()
+
 	// controller-runtime v0.21+ no longer auto-detects Defaulter/Validator
 	// implementations from the type passed to NewWebhookManagedBy, so both must
 	// be wired explicitly or no webhook is registered at all.
@@ -113,6 +131,9 @@ var _ admission.Validator[*MultiClusterHub] = &MultiClusterHub{}
 // ValidateCreate implements admission.Validator so a webhook will be registered for the type
 func (r *MultiClusterHub) ValidateCreate(ctx context.Context, obj *MultiClusterHub) (admission.Warnings, error) {
 	mchlog.Info("validate create", "Name", obj.Name, "Namespace", obj.Namespace)
+	if err := authorizeMCHRequester(ctx); err != nil {
+		return nil, err
+	}
 
 	multiClusterHubList := &MultiClusterHubList{}
 	if err := Client.List(ctx, multiClusterHubList); err != nil {
@@ -157,6 +178,46 @@ func (r *MultiClusterHub) ValidateCreate(ctx context.Context, obj *MultiClusterH
 	}
 
 	return nil, nil
+}
+
+func authorizeMCHRequester(ctx context.Context) error {
+	req, err := admission.RequestFromContext(ctx)
+	if err != nil {
+		return fmt.Errorf("unable to authorize MultiClusterHub create: admission request missing from context")
+	}
+	if req.UserInfo.Username == "" {
+		return fmt.Errorf("unable to authorize MultiClusterHub create: requester identity missing from admission request")
+	}
+	if authChecker == nil {
+		return fmt.Errorf("unable to authorize MultiClusterHub create: SubjectAccessReview client is not configured")
+	}
+
+	extra := make(map[string]authorizationv1.ExtraValue, len(req.UserInfo.Extra))
+	for key, values := range req.UserInfo.Extra {
+		extra[key] = authorizationv1.ExtraValue(values)
+	}
+	sar := &authorizationv1.SubjectAccessReview{
+		Spec: authorizationv1.SubjectAccessReviewSpec{
+			User:   req.UserInfo.Username,
+			UID:    req.UserInfo.UID,
+			Groups: req.UserInfo.Groups,
+			Extra:  extra,
+			ResourceAttributes: &authorizationv1.ResourceAttributes{
+				Verb:     "create",
+				Group:    GroupVersion.Group,
+				Version:  GroupVersion.Version,
+				Resource: multiclusterHubsResource,
+			},
+		},
+	}
+	result, err := authChecker.Create(ctx, sar, metav1.CreateOptions{})
+	if err != nil {
+		return fmt.Errorf("unable to verify authorization to create MultiClusterHub: %w", err)
+	}
+	if !result.Status.Allowed || result.Status.Denied {
+		return fmt.Errorf("user %q is not authorized to create MultiClusterHub: cluster-scoped permission to create %s.%s is required", req.UserInfo.Username, multiclusterHubsResource, GroupVersion.Group)
+	}
+	return nil
 }
 
 func validateLocalClusterNameLength(name string) (err error) {
