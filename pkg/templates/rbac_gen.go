@@ -252,8 +252,8 @@ package main
 //+kubebuilder:rbac:groups=authentication.k8s.io,resources=tokenreviews,verbs=create
 //+kubebuilder:rbac:groups=authentication.k8s.io,resources=uids,verbs=impersonate
 //+kubebuilder:rbac:groups=authentication.k8s.io,resources=uids,verbs=impersonate
-//+kubebuilder:rbac:groups=authentication.k8s.io,resources=userextras/*,verbs=impersonate;"impersonate:user-info"
-//+kubebuilder:rbac:groups=authentication.k8s.io,resources=userextras/*,verbs=impersonate;"impersonate:user-info"
+//+kubebuilder:rbac:groups=authentication.k8s.io,resources=userextras/scopes.authorization.openshift.io,verbs=impersonate
+//+kubebuilder:rbac:groups=authentication.k8s.io,resources=userextras/scopes.authorization.openshift.io,verbs=impersonate
 //+kubebuilder:rbac:groups=authentication.k8s.io,resources=users;groups,verbs="impersonate:user-info"
 //+kubebuilder:rbac:groups=authentication.k8s.io,resources=users;groups,verbs="impersonate:user-info"
 //+kubebuilder:rbac:groups=authentication.k8s.io;authorization.k8s.io,resources=uids;userextras/authentication.kubernetes.io/credential-id;userextras/authentication.kubernetes.io/node-name;userextras/authentication.kubernetes.io/node-uid;userextras/authentication.kubernetes.io/pod-name;userextras/authentication.kubernetes.io/pod-uid,verbs=impersonate
