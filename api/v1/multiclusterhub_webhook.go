@@ -27,6 +27,7 @@ import (
 	mcev1 "github.com/stolostron/backplane-operator/api/v1"
 	"github.com/stolostron/multiclusterhub-operator/pkg/multiclusterengineutils"
 	admissionregistration "k8s.io/api/admissionregistration/v1"
+	authorizationv1 "k8s.io/api/authorization/v1"
 	apixv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	apimeta "k8s.io/apimachinery/pkg/api/meta"
@@ -35,6 +36,7 @@ import (
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/discovery"
+	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/rest"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/builder"
@@ -66,6 +68,10 @@ const (
 	deprecatedAnnotationMCHPause         = "mch-pause"
 
 	agentServiceConfigResource = "AgentServiceConfig"
+
+	// multiclusterHubsResource is the plural resource name used for SubjectAccessReview
+	// authorization checks against the MultiClusterHub API.
+	multiclusterHubsResource = "multiclusterhubs"
 )
 
 type BlockDeletionResource struct {
@@ -111,9 +117,22 @@ var (
 	}
 )
 
+// subjectAccessReviewCreator creates SubjectAccessReviews to authorize a requester.
+// It is satisfied by client-go's AuthorizationV1().SubjectAccessReviews() and can be
+// replaced with a fake in tests.
+type subjectAccessReviewCreator interface {
+	Create(ctx context.Context, sar *authorizationv1.SubjectAccessReview,
+		opts metav1.CreateOptions) (*authorizationv1.SubjectAccessReview, error)
+}
+
 var (
 	mchlog = log.Log.WithName("multiclusterhub-resource")
 	Client client.Client
+
+	// authChecker issues SubjectAccessReviews used by authorizeMCHRequester to enforce
+	// cluster-scoped MultiClusterHub create permission (CVE-2026-133354). It is set by
+	// SetupWebhookWithManager; a nil checker causes admission to fail closed.
+	authChecker subjectAccessReviewCreator
 
 	// DesiredMCEChannelFunc resolves the MCE channel this MultiClusterHub version wants to
 	// install/upgrade to. It is set by main.go at startup (to the equivalent of
@@ -130,6 +149,17 @@ var (
 // variable for use by webhook handlers.
 func (r *MultiClusterHub) SetupWebhookWithManager(mgr ctrl.Manager) error {
 	Client = mgr.GetClient()
+
+	// Build a clientset for issuing SubjectAccessReviews used to authorize MultiClusterHub
+	// creation (CVE-2026-133354). A dedicated clientset is used because SubjectAccessReview is a
+	// non-persisted, write-only subresource that the controller-runtime cached client does not
+	// serve.
+	clientset, err := kubernetes.NewForConfig(mgr.GetConfig())
+	if err != nil {
+		return fmt.Errorf("unable to create clientset for MultiClusterHub authorization checks: %w", err)
+	}
+	authChecker = clientset.AuthorizationV1().SubjectAccessReviews()
+
 	return builder.WebhookManagedBy(mgr, r).
 		WithDefaulter(r).
 		WithValidator(r).
@@ -174,6 +204,21 @@ func (r *MultiClusterHub) ValidateCreate(ctx context.Context, obj *MultiClusterH
 	// Validate that dynamic-scoring-sample-scorer-preview is not enabled without its
 	// dynamic-scoring-framework-preview dependency
 	if err := validateSampleScorerDependency(obj); err != nil {
+		return warnings, err
+	}
+
+	// Authorize the requester for cluster-scoped MultiClusterHub creation (CVE-2026-133354).
+	//
+	// OLM role aggregation folds "create multiclusterhubs" into the cluster's default
+	// `edit`/`admin` ClusterRoles, so any user holding namespace-scoped `edit`/`admin` in a
+	// single namespace inherits the ability to create an MCH there. Creating an MCH causes the
+	// operator to install the entire hub stack using its own cluster-wide privileges, so a
+	// namespace tenant should not be able to trigger it merely via aggregated namespace
+	// permissions. The singleton check below only blocks a second MCH; the first MCH on a fresh
+	// (or deleted/recreated) cluster is otherwise unguarded. This requires the requester to hold
+	// cluster-scoped permission to create MultiClusterHubs, closing that gap independently of the
+	// platform OLMConfig roleAggregation fix (which is not present on all OpenShift releases).
+	if err := authorizeMCHRequester(ctx); err != nil {
 		return warnings, err
 	}
 
@@ -229,6 +274,72 @@ func validateLocalClusterNameLength(name string) (err error) {
 	if len(name) >= 35 {
 		return fmt.Errorf("local-cluster name must be shorter than 35 characters")
 	}
+	return nil
+}
+
+// authorizeMCHRequester enforces that the user initiating a MultiClusterHub create holds
+// cluster-scoped permission to create MultiClusterHubs, rather than relying on OLM-aggregated
+// namespace-scoped `edit`/`admin` permissions (CVE-2026-133354).
+//
+// It resolves the requester from the admission request in ctx and issues a SubjectAccessReview
+// (SAR) with no namespace set, which asks the API server whether that identity is authorized
+// cluster-wide. A namespace-scoped RoleBinding to `edit`/`admin` does NOT satisfy a cluster-scoped
+// SAR, so an aggregated namespace tenant is rejected while legitimate cluster administrators and
+// the operator's own ServiceAccount (which hold cluster-scoped grants) are allowed.
+//
+// The check fails closed if the admission request, requester identity, or SAR client is missing.
+func authorizeMCHRequester(ctx context.Context) error {
+	req, err := admission.RequestFromContext(ctx)
+	if err != nil {
+		return fmt.Errorf("unable to authorize MultiClusterHub create: admission request missing from context")
+	}
+
+	if req.UserInfo.Username == "" {
+		return fmt.Errorf("unable to authorize MultiClusterHub create: requester identity missing from admission request")
+	}
+
+	if authChecker == nil {
+		return fmt.Errorf("unable to authorize MultiClusterHub create: SubjectAccessReview client is not configured")
+	}
+
+	extra := map[string]authorizationv1.ExtraValue{}
+	for k, v := range req.UserInfo.Extra {
+		extra[k] = authorizationv1.ExtraValue(v)
+	}
+
+	sar := &authorizationv1.SubjectAccessReview{
+		Spec: authorizationv1.SubjectAccessReviewSpec{
+			User:   req.UserInfo.Username,
+			UID:    req.UserInfo.UID,
+			Groups: req.UserInfo.Groups,
+			Extra:  extra,
+			ResourceAttributes: &authorizationv1.ResourceAttributes{
+				// Namespace intentionally omitted: a cluster-scoped access review is not
+				// satisfied by a namespace-scoped RoleBinding, which is exactly the
+				// aggregated-permission path this check is meant to reject.
+				Verb:     "create",
+				Group:    GroupVersion.Group,
+				Version:  GroupVersion.Version,
+				Resource: multiclusterHubsResource,
+			},
+		},
+	}
+
+	created, err := authChecker.Create(ctx, sar, metav1.CreateOptions{})
+	if err != nil {
+		return fmt.Errorf("unable to verify authorization to create MultiClusterHub: %w", err)
+	}
+
+	if !created.Status.Allowed || created.Status.Denied {
+		mchlog.Info("Denying MultiClusterHub create: requester lacks cluster-scoped create permission",
+			"user", req.UserInfo.Username, "reason", created.Status.Reason)
+		return fmt.Errorf(
+			"user %q is not authorized to create MultiClusterHub: cluster-scoped permission to "+
+				"create %s.%s is required. Namespace-scoped edit/admin access (including "+
+				"OLM-aggregated permissions) is not sufficient",
+			req.UserInfo.Username, multiclusterHubsResource, GroupVersion.Group)
+	}
+
 	return nil
 }
 
