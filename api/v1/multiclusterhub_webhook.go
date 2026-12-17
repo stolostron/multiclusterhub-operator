@@ -230,6 +230,17 @@ func authorizeMCHRequester(ctx context.Context) error {
 		return fmt.Errorf("unable to verify authorization to create MultiClusterHub: %w", err)
 	}
 	if !result.Status.Allowed || result.Status.Denied {
+		reason := result.Status.Reason
+		if reason == "" {
+			reason = result.Status.EvaluationError
+		}
+		if reason == "" {
+			reason = "requester lacks cluster-scoped create permission"
+		}
+		mchlog.Info("Denying MultiClusterHub create: requester lacks cluster-scoped create permission",
+			"user", req.UserInfo.Username, "allowed", result.Status.Allowed,
+			"denied", result.Status.Denied, "reason", reason,
+			"evaluationError", result.Status.EvaluationError)
 		return fmt.Errorf("user %q is not authorized to create MultiClusterHub: cluster-scoped permission to create %s.%s is required", req.UserInfo.Username, multiclusterHubsResource, GroupVersion.Group)
 	}
 	return nil
