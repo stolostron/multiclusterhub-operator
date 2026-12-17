@@ -130,7 +130,7 @@ var (
 	Client client.Client
 
 	// authChecker issues SubjectAccessReviews used by authorizeMCHRequester to enforce
-	// cluster-scoped MultiClusterHub create permission (CVE-2026-133354). It is set by
+	// cluster-scoped MultiClusterHub create permission. It is set by
 	// SetupWebhookWithManager; a nil checker causes admission to fail closed.
 	authChecker subjectAccessReviewCreator
 
@@ -151,7 +151,7 @@ func (r *MultiClusterHub) SetupWebhookWithManager(mgr ctrl.Manager) error {
 	Client = mgr.GetClient()
 
 	// Build a clientset for issuing SubjectAccessReviews used to authorize MultiClusterHub
-	// creation (CVE-2026-133354). A dedicated clientset is used because SubjectAccessReview is a
+	// creation. A dedicated clientset is used because SubjectAccessReview is a
 	// non-persisted, write-only subresource that the controller-runtime cached client does not
 	// serve.
 	clientset, err := kubernetes.NewForConfig(mgr.GetConfig())
@@ -207,7 +207,7 @@ func (r *MultiClusterHub) ValidateCreate(ctx context.Context, obj *MultiClusterH
 		return warnings, err
 	}
 
-	// Authorize the requester for cluster-scoped MultiClusterHub creation (CVE-2026-133354).
+	// Authorize the requester for cluster-scoped MultiClusterHub creation.
 	//
 	// OLM role aggregation folds "create multiclusterhubs" into the cluster's default
 	// `edit`/`admin` ClusterRoles, so any user holding namespace-scoped `edit`/`admin` in a
@@ -279,7 +279,7 @@ func validateLocalClusterNameLength(name string) (err error) {
 
 // authorizeMCHRequester enforces that the user initiating a MultiClusterHub create holds
 // cluster-scoped permission to create MultiClusterHubs, rather than relying on OLM-aggregated
-// namespace-scoped `edit`/`admin` permissions (CVE-2026-133354).
+// namespace-scoped `edit`/`admin` permissions.
 //
 // It resolves the requester from the admission request in ctx and issues a SubjectAccessReview
 // (SAR) with no namespace set, which asks the API server whether that identity is authorized
