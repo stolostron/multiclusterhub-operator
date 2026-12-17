@@ -3,6 +3,7 @@
 package v1
 
 import (
+	"context"
 	"fmt"
 	"strings"
 
@@ -10,9 +11,12 @@ import (
 	. "github.com/onsi/gomega"
 	mce "github.com/stolostron/backplane-operator/api/v1"
 	k8serrors "k8s.io/apimachinery/pkg/api/errors"
+	apimeta "k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
+	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/types"
+	"sigs.k8s.io/controller-runtime/pkg/client"
 )
 
 var (
@@ -219,6 +223,62 @@ var _ = Describe("Multiclusterhub webhook", func() {
 					types.NamespacedName{Name: multiClusterHubName, Namespace: "default"}, mch)).To(Succeed())
 				Expect(k8sClient.Update(ctx, mch)).To(BeNil(), "Changing nothing should not throw an error")
 			})
+		})
+
+		It("Should allow updating localClusterName when ManagedCluster CRD is not registered", func() {
+			// Save original Client and restore after test
+			originalClient := Client
+			defer func() { Client = originalClient }()
+
+			// Set Client to a mock that returns NoKindMatchError for ManagedCluster lists,
+			// simulating the state during fresh install before MCE deploys the CRD.
+			Client = &noKindMatchClient{Client: originalClient}
+
+			oldObj := &MultiClusterHub{
+				ObjectMeta: metav1.ObjectMeta{
+					Name:      "test-no-mc-crd",
+					Namespace: "default",
+				},
+				Spec: MultiClusterHubSpec{
+					LocalClusterName: "old-cluster-name",
+				},
+			}
+			newObj := oldObj.DeepCopy()
+			newObj.Spec.LocalClusterName = "new-cluster-name"
+
+			r := &MultiClusterHub{}
+			warnings, err := r.ValidateUpdate(ctx, oldObj, newObj)
+			Expect(err).ToNot(HaveOccurred(),
+				"update should be allowed when ManagedCluster CRD is not registered (NoKindMatchError)")
+			_ = warnings
+		})
+
+		It("Should deny updating localClusterName when ManagedCluster list returns a non-NoKindMatchError", func() {
+			// Save original Client and restore after test
+			originalClient := Client
+			defer func() { Client = originalClient }()
+
+			// Set Client to a mock that returns a generic error for ManagedCluster lists,
+			// simulating a transient failure (e.g. connectivity issue).
+			Client = &failingManagedClusterClient{Client: originalClient}
+
+			oldObj := &MultiClusterHub{
+				ObjectMeta: metav1.ObjectMeta{
+					Name:      "test-mc-list-fail",
+					Namespace: "default",
+				},
+				Spec: MultiClusterHubSpec{
+					LocalClusterName: "old-cluster-name",
+				},
+			}
+			newObj := oldObj.DeepCopy()
+			newObj.Spec.LocalClusterName = "new-cluster-name"
+
+			r := &MultiClusterHub{}
+			_, err := r.ValidateUpdate(ctx, oldObj, newObj)
+			Expect(err).To(HaveOccurred(),
+				"update should be denied when ManagedCluster list returns a non-NoKindMatchError")
+			Expect(err.Error()).To(ContainSubstring("unable to list ManagedCluster"))
 		})
 
 		It("Should delete multiclusterhub", func() {
@@ -607,4 +667,43 @@ func NewManagedCluster(name string) *unstructured.Unstructured {
 		},
 	}
 	return managedCluster
+}
+
+// noKindMatchClient wraps a real client.Client and returns a NoKindMatchError
+// when listing ManagedCluster resources, simulating a cluster where the
+// ManagedCluster CRD is not yet registered.
+type noKindMatchClient struct {
+	client.Client
+}
+
+func (c *noKindMatchClient) List(ctx context.Context, list client.ObjectList, opts ...client.ListOption) error {
+	if ul, ok := list.(*unstructured.UnstructuredList); ok {
+		gvk := ul.GroupVersionKind()
+		if gvk.Group == "cluster.open-cluster-management.io" && gvk.Kind == "ManagedClusterList" {
+			return &apimeta.NoKindMatchError{
+				GroupKind: schema.GroupKind{
+					Group: gvk.Group,
+					Kind:  "ManagedCluster",
+				},
+			}
+		}
+	}
+	return c.Client.List(ctx, list, opts...)
+}
+
+// failingManagedClusterClient wraps a real client.Client and returns a generic
+// error when listing ManagedCluster resources, simulating a transient failure
+// such as a connectivity issue.
+type failingManagedClusterClient struct {
+	client.Client
+}
+
+func (c *failingManagedClusterClient) List(ctx context.Context, list client.ObjectList, opts ...client.ListOption) error {
+	if ul, ok := list.(*unstructured.UnstructuredList); ok {
+		gvk := ul.GroupVersionKind()
+		if gvk.Group == "cluster.open-cluster-management.io" && gvk.Kind == "ManagedClusterList" {
+			return fmt.Errorf("connection refused")
+		}
+	}
+	return c.Client.List(ctx, list, opts...)
 }
