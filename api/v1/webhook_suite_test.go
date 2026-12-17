@@ -115,6 +115,9 @@ var _ = BeforeSuite(func() {
 
 	err = (&MultiClusterHub{}).SetupWebhookWithManager(mgr)
 	Expect(err).NotTo(HaveOccurred())
+	// envtest does not enable Kubernetes RBAC authorization, so inject an allowed SAR result.
+	// Authorization behavior is covered directly by TestAuthorizeMCHRequester.
+	authChecker = &fakeSARCreator{allowed: true}
 
 	//+kubebuilder:scaffold:webhook
 
