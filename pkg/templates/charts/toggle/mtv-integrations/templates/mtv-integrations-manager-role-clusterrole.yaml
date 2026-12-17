@@ -128,10 +128,9 @@ rules:
 - apiGroups:
   - authentication.k8s.io
   resources:
-  - userextras/*
+  - userextras/scopes.authorization.openshift.io
   verbs:
   - impersonate
-  - impersonate:user-info
 - apiGroups:
   - authentication.k8s.io
   resources:
