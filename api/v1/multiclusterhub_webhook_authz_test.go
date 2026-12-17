@@ -151,3 +151,43 @@ func TestAuthorizeMCHRequester(t *testing.T) {
 		}
 	})
 }
+
+func TestSubjectAccessReviewDenialReason(t *testing.T) {
+	tests := []struct {
+		name   string
+		status authorizationv1.SubjectAccessReviewStatus
+		want   string
+	}{
+		{
+			name:   "uses SAR reason",
+			status: authorizationv1.SubjectAccessReviewStatus{Reason: "no matching rule"},
+			want:   "no matching rule",
+		},
+		{
+			name:   "falls back to evaluation error",
+			status: authorizationv1.SubjectAccessReviewStatus{EvaluationError: "authorization cache unavailable"},
+			want:   "authorization cache unavailable",
+		},
+		{
+			name:   "uses generic reason when SAR details are empty",
+			status: authorizationv1.SubjectAccessReviewStatus{},
+			want:   "requester lacks cluster-scoped create permission",
+		},
+		{
+			name: "prefers SAR reason over evaluation error",
+			status: authorizationv1.SubjectAccessReviewStatus{
+				Reason:          "no matching rule",
+				EvaluationError: "authorization cache unavailable",
+			},
+			want: "no matching rule",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := subjectAccessReviewDenialReason(tt.status); got != tt.want {
+				t.Errorf("subjectAccessReviewDenialReason() = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}

@@ -22,6 +22,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"strings"
 
 	mcev1 "github.com/stolostron/backplane-operator/api/v1"
 	admissionregistration "k8s.io/api/admissionregistration/v1"
@@ -302,8 +303,13 @@ func authorizeMCHRequester(ctx context.Context) error {
 	}
 
 	if !created.Status.Allowed || created.Status.Denied {
+		reason := subjectAccessReviewDenialReason(created.Status)
 		mchlog.Info("Denying MultiClusterHub create: requester lacks cluster-scoped create permission",
-			"user", req.UserInfo.Username, "reason", created.Status.Reason)
+			"user", req.UserInfo.Username,
+			"allowed", created.Status.Allowed,
+			"denied", created.Status.Denied,
+			"reason", reason,
+			"evaluationError", created.Status.EvaluationError)
 		return fmt.Errorf(
 			"user %q is not authorized to create MultiClusterHub: cluster-scoped permission to "+
 				"create %s.%s is required. Namespace-scoped edit/admin access (including "+
@@ -312,6 +318,16 @@ func authorizeMCHRequester(ctx context.Context) error {
 	}
 
 	return nil
+}
+
+func subjectAccessReviewDenialReason(status authorizationv1.SubjectAccessReviewStatus) string {
+	if reason := strings.TrimSpace(status.Reason); reason != "" {
+		return reason
+	}
+	if evaluationError := strings.TrimSpace(status.EvaluationError); evaluationError != "" {
+		return evaluationError
+	}
+	return "requester lacks cluster-scoped create permission"
 }
 
 // ValidateUpdate implements webhook.Validator so a webhook will be registered for the type
