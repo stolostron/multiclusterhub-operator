@@ -27,11 +27,13 @@ import (
 
 	mcev1 "github.com/stolostron/backplane-operator/api/v1"
 	admissionregistration "k8s.io/api/admissionregistration/v1"
+	authorizationv1 "k8s.io/api/authorization/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/client-go/discovery"
+	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/rest"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -41,12 +43,19 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/webhook/admission"
 )
 
+const multiclusterHubsResource = "multiclusterhubs"
+
 type BlockDeletionResource struct {
 	Name            string
 	GVK             schema.GroupVersionKind
 	ExceptionTotal  int
 	NameExceptions  []string
 	LabelExceptions map[string]string
+}
+
+type subjectAccessReviewCreator interface {
+	Create(ctx context.Context, sar *authorizationv1.SubjectAccessReview,
+		opts metav1.CreateOptions) (*authorizationv1.SubjectAccessReview, error)
 }
 
 var (
@@ -87,11 +96,19 @@ var (
 var (
 	mchlog = log.Log.WithName("multiclusterhub-resource")
 	Client client.Client
+
+	// authChecker issues cluster-scoped authorization checks for MCH creation.
+	authChecker subjectAccessReviewCreator
 )
 
 func (r *MultiClusterHub) SetupWebhookWithManager(mgr ctrl.Manager) error {
 	Client = mgr.GetClient()
-	return ctrl.NewWebhookManagedBy(mgr).For(r).Complete()
+	clientset, err := kubernetes.NewForConfig(mgr.GetConfig())
+	if err != nil {
+		return fmt.Errorf("unable to create clientset for MultiClusterHub authorization checks: %w", err)
+	}
+	authChecker = clientset.AuthorizationV1().SubjectAccessReviews()
+	return ctrl.NewWebhookManagedBy(mgr).For(r).WithValidator(r).Complete()
 }
 
 var _ webhook.Defaulter = &MultiClusterHub{}
@@ -103,10 +120,21 @@ func (r *MultiClusterHub) Default() {
 
 //+kubebuilder:webhook:name=multiclusterhub-operator-validating-webhook,path=/validate-operator-open-cluster-management-io-v1-multiclusterhub,mutating=false,failurePolicy=fail,sideEffects=None,groups=operator.open-cluster-management.io,resources=multiclusterhubs,verbs=create;update;delete,versions=v1,name=multiclusterhub.validating-webhook.open-cluster-management.io,admissionReviewVersions={v1,v1beta1}
 
-var _ webhook.Validator = &MultiClusterHub{}
+var _ admission.CustomValidator = &MultiClusterHub{}
 
-// ValidateCreate implements webhook.Validator so a webhook will be registered for the type
-func (r *MultiClusterHub) ValidateCreate() (admission.Warnings, error) {
+// ValidateCreate implements admission.CustomValidator so a webhook will be registered for the type.
+func (r *MultiClusterHub) ValidateCreate(ctx context.Context, obj runtime.Object) (admission.Warnings, error) {
+	mch, ok := obj.(*MultiClusterHub)
+	if !ok {
+		return nil, fmt.Errorf("expected *MultiClusterHub, got %T", obj)
+	}
+	if err := authorizeMCHRequester(ctx); err != nil {
+		return nil, err
+	}
+	return mch.validateCreate()
+}
+
+func (r *MultiClusterHub) validateCreate() (admission.Warnings, error) {
 	mchlog.Info("validate create", "Name", r.Name, "Namespace", r.Namespace)
 
 	multiClusterHubList := &MultiClusterHubList{}
@@ -166,8 +194,71 @@ func validateLocalClusterNameLength(name string) (err error) {
 	return nil
 }
 
-// ValidateUpdate implements webhook.Validator so a webhook will be registered for the type
-func (r *MultiClusterHub) ValidateUpdate(old runtime.Object) (admission.Warnings, error) {
+func authorizeMCHRequester(ctx context.Context) error {
+	req, err := admission.RequestFromContext(ctx)
+	if err != nil {
+		return fmt.Errorf("unable to authorize MultiClusterHub create: admission request missing from context")
+	}
+	if req.UserInfo.Username == "" {
+		return fmt.Errorf("unable to authorize MultiClusterHub create: requester identity missing from admission request")
+	}
+	if authChecker == nil {
+		return fmt.Errorf("unable to authorize MultiClusterHub create: SubjectAccessReview client is not configured")
+	}
+
+	extra := make(map[string]authorizationv1.ExtraValue, len(req.UserInfo.Extra))
+	for key, values := range req.UserInfo.Extra {
+		extra[key] = authorizationv1.ExtraValue(values)
+	}
+	sar := &authorizationv1.SubjectAccessReview{
+		Spec: authorizationv1.SubjectAccessReviewSpec{
+			User:   req.UserInfo.Username,
+			UID:    req.UserInfo.UID,
+			Groups: req.UserInfo.Groups,
+			Extra:  extra,
+			ResourceAttributes: &authorizationv1.ResourceAttributes{
+				Verb:     "create",
+				Group:    GroupVersion.Group,
+				Version:  GroupVersion.Version,
+				Resource: multiclusterHubsResource,
+			},
+		},
+	}
+	result, err := authChecker.Create(ctx, sar, metav1.CreateOptions{})
+	if err != nil {
+		return fmt.Errorf("unable to verify authorization to create MultiClusterHub: %w", err)
+	}
+	if !result.Status.Allowed || result.Status.Denied {
+		reason := result.Status.Reason
+		if reason == "" {
+			reason = result.Status.EvaluationError
+		}
+		if reason == "" {
+			reason = "requester lacks cluster-scoped create permission"
+		}
+		mchlog.Info("Denying MultiClusterHub create: requester lacks cluster-scoped create permission",
+			"user", req.UserInfo.Username, "allowed", result.Status.Allowed,
+			"denied", result.Status.Denied, "reason", reason,
+			"evaluationError", result.Status.EvaluationError)
+		return fmt.Errorf("user %q is not authorized to create MultiClusterHub: cluster-scoped permission to create %s.%s is required", req.UserInfo.Username, multiclusterHubsResource, GroupVersion.Group)
+	}
+	return nil
+}
+
+// ValidateUpdate implements admission.CustomValidator so a webhook will be registered for the type.
+func (r *MultiClusterHub) ValidateUpdate(_ context.Context, oldObj, newObj runtime.Object) (admission.Warnings, error) {
+	oldMCH, ok := oldObj.(*MultiClusterHub)
+	if !ok {
+		return nil, fmt.Errorf("expected old object to be *MultiClusterHub, got %T", oldObj)
+	}
+	newMCH, ok := newObj.(*MultiClusterHub)
+	if !ok {
+		return nil, fmt.Errorf("expected new object to be *MultiClusterHub, got %T", newObj)
+	}
+	return newMCH.validateUpdate(oldMCH)
+}
+
+func (r *MultiClusterHub) validateUpdate(old runtime.Object) (admission.Warnings, error) {
 	mchlog.Info("validate update", "Name", r.Name, "Namespace", r.Namespace)
 
 	oldMCH := old.(*MultiClusterHub)
@@ -233,8 +324,16 @@ func (r *MultiClusterHub) ValidateUpdate(old runtime.Object) (admission.Warnings
 
 var cfg *rest.Config
 
-// ValidateDelete implements webhook.Validator so a webhook will be registered for the type
-func (r *MultiClusterHub) ValidateDelete() (admission.Warnings, error) {
+// ValidateDelete implements admission.CustomValidator so a webhook will be registered for the type.
+func (r *MultiClusterHub) ValidateDelete(_ context.Context, obj runtime.Object) (admission.Warnings, error) {
+	mch, ok := obj.(*MultiClusterHub)
+	if !ok {
+		return nil, fmt.Errorf("expected object to be *MultiClusterHub, got %T", obj)
+	}
+	return mch.validateDelete()
+}
+
+func (r *MultiClusterHub) validateDelete() (admission.Warnings, error) {
 	mchlog.Info("validate delete", "Name", r.Name, "Namespace", r.Namespace)
 
 	if val, ok := os.LookupEnv("ENV_TEST"); !ok || val == "false" {
