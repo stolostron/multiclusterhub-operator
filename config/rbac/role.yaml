@@ -710,6 +710,19 @@ rules:
 - apiGroups:
   - authentication.k8s.io
   resources:
+  - groups
+  - users
+  verbs:
+  - impersonate:user-info
+- apiGroups:
+  - authentication.k8s.io
+  resources:
+  - serviceaccounts
+  verbs:
+  - impersonate:serviceaccount
+- apiGroups:
+  - authentication.k8s.io
+  resources:
   - tokenreviews
   verbs:
   - create
@@ -717,6 +730,7 @@ rules:
   - authentication.k8s.io
   resources:
   - uids
+  - userextras/scopes.authorization.openshift.io
   verbs:
   - impersonate
 - apiGroups:
@@ -907,9 +921,18 @@ rules:
   resources:
   - kubevirtprojects
   - managedclusters
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - clusterview.open-cluster-management.io
+  resources:
   - userpermissions
   verbs:
   - get
+  - impersonate-on:serviceaccount:get
+  - impersonate-on:user-info:get
   - list
   - watch
 - apiGroups:
