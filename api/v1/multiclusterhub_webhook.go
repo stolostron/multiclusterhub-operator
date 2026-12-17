@@ -408,7 +408,10 @@ func (r *MultiClusterHub) ValidateUpdate(ctx context.Context, oldObj, newObj *Mu
 		list := &unstructured.UnstructuredList{}
 		list.SetGroupVersionKind(managedClusterGVK)
 		if err := Client.List(ctx, list); err != nil {
-			return warnings, fmt.Errorf("unable to list ManagedCluster: %v", err)
+			if !apimeta.IsNoMatchError(err) {
+				return warnings, fmt.Errorf("unable to list ManagedCluster: %v", err)
+			}
+			// ManagedCluster CRD not yet registered; skip rename check
 		}
 
 		// Error if any of the ManagedClusters is the `local-cluster`
