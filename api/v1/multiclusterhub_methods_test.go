@@ -3,7 +3,51 @@ package v1
 import (
 	"reflect"
 	"testing"
+
+	backplanev1 "github.com/stolostron/backplane-operator/api/v1"
 )
+
+func TestMCEComponentsAreBackplaneComponents(t *testing.T) {
+	backplaneComponents := make(map[string]struct{}, len(backplanev1.AllComponents))
+	for _, component := range backplanev1.AllComponents {
+		backplaneComponents[component] = struct{}{}
+	}
+
+	for _, component := range MCEComponents {
+		target := MCEComponentName(component)
+		if _, found := backplaneComponents[target]; !found {
+			t.Errorf("MCE component %q maps to invalid backplane component %q", component, target)
+		}
+	}
+}
+
+func TestMCEComponentsDoNotUseMCHComponentNames(t *testing.T) {
+	mchComponents := make(map[string]struct{}, len(MCHComponents))
+	for _, component := range MCHComponents {
+		mchComponents[component] = struct{}{}
+	}
+
+	for _, component := range MCEComponents {
+		if _, found := mchComponents[component]; found {
+			t.Errorf("MCE component %q collides with an MCH component", component)
+		}
+	}
+}
+
+func TestMCEComponentsExposeCAPKOnlyAsPreview(t *testing.T) {
+	previewFound := false
+	for _, component := range MCEComponents {
+		if component == MCEClusterAPIProviderKubeVirtPreview {
+			previewFound = true
+		}
+		if component == "cluster-api-provider-kubevirt" {
+			t.Error("MCEComponents must not expose the stable CAPK component")
+		}
+	}
+	if !previewFound {
+		t.Error("MCEComponents must expose the Tech Preview CAPK component")
+	}
+}
 
 func TestMultiClusterHub_Prune(t *testing.T) {
 	tests := []struct {

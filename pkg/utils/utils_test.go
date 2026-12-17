@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	configv1 "github.com/openshift/api/config/v1"
+	mcev1 "github.com/stolostron/backplane-operator/api/v1"
 	mchv1 "github.com/stolostron/multiclusterhub-operator/api/v1"
 	resources "github.com/stolostron/multiclusterhub-operator/test/unit-tests"
 
@@ -403,9 +404,60 @@ func Test_deduplicate(t *testing.T) {
 }
 
 func TestGetMCEComponents(t *testing.T) {
-	mch := &mchv1.MultiClusterHub{}
-	mch.Spec.DisableHubSelfManagement = false
+	mch := &mchv1.MultiClusterHub{
+		Spec: mchv1.MultiClusterHubSpec{
+			Overrides: &mchv1.Overrides{
+				Components: []mchv1.ComponentConfig{
+					{Name: mchv1.MCEClusterAPIProviderKubeVirtPreview, Enabled: true},
+					{Name: mchv1.MCEClusterAPIProviderOpenshiftAssisted, Enabled: true},
+					{Name: mchv1.MCEClusterAPIProviderOpenshiftAssistedPreview, Enabled: false},
+					{Name: mchv1.MCEClusterLifecycle, Enabled: true},
+					{Name: mchv1.MCEHypershift, Enabled: false},
+				},
+			},
+		},
+	}
 	config := GetMCEComponents(mch)
+	want := map[string]bool{
+		mchv1.MCEClusterAPIProviderKubeVirtPreview:          true,
+		mchv1.MCEClusterAPIProviderOpenshiftAssisted:        true,
+		mchv1.MCEClusterAPIProviderOpenshiftAssistedPreview: false,
+		mcev1.ClusterLifecycle:                              true,
+		mchv1.MCEHypershift:                                 false,
+		mchv1.MCELocalCluster:                               true,
+	}
+	if len(config) != len(want) {
+		t.Fatalf("GetMCEComponents() returned %d components, want %d", len(config), len(want))
+	}
+	for _, component := range config {
+		enabled, found := want[component.Name]
+		if !found {
+			t.Fatalf("GetMCEComponents() returned unexpected component %q", component.Name)
+		}
+		if component.Enabled != enabled {
+			t.Errorf("GetMCEComponents() component %q enabled = %v, want %v", component.Name, component.Enabled, enabled)
+		}
+	}
+
+	mch = &mchv1.MultiClusterHub{
+		Spec: mchv1.MultiClusterHubSpec{
+			Overrides: &mchv1.Overrides{
+				Components: []mchv1.ComponentConfig{
+					{Name: mchv1.ClusterLifecycle, Enabled: true},
+				},
+			},
+		},
+	}
+	config = GetMCEComponents(mch)
+	for _, component := range config {
+		if component.Name == mcev1.ClusterLifecycle {
+			t.Error("GetMCEComponents() must not forward the MCH cluster-lifecycle component to MCE")
+		}
+	}
+
+	mch = &mchv1.MultiClusterHub{}
+	mch.Spec.DisableHubSelfManagement = false
+	config = GetMCEComponents(mch)
 
 	found := false
 	for _, c := range config {

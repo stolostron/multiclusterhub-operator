@@ -192,13 +192,8 @@ func (r *MultiClusterHub) ValidateCreate(ctx context.Context, obj *MultiClusterH
 		return warnings, fmt.Errorf("invalid AvailabilityConfig given")
 	}
 
-	// Validate components
-	if obj.Spec.Overrides != nil {
-		for _, c := range obj.Spec.Overrides.Components {
-			if !ValidComponent(c, MCHComponents) {
-				return warnings, fmt.Errorf("invalid component config: %s is not a known component", c.Name)
-			}
-		}
+	if err := validateComponents(obj); err != nil {
+		return warnings, err
 	}
 
 	// validate local-cluster name length
@@ -260,13 +255,8 @@ func (r *MultiClusterHub) ValidateUpdate(ctx context.Context, oldObj, newObj *Mu
 		return warnings, fmt.Errorf("invalid AvailabilityConfig given")
 	}
 
-	// Validate components
-	if newObj.Spec.Overrides != nil {
-		for _, c := range newObj.Spec.Overrides.Components {
-			if !ValidComponent(c, MCHComponents) {
-				return warnings, fmt.Errorf("invalid componentconfig: %s is not a known component", c.Name)
-			}
-		}
+	if err := validateComponents(newObj); err != nil {
+		return warnings, err
 	}
 
 	// Validate that cnv-mtv-integrations is not enabled when disableHubSelfManagement is true
@@ -490,6 +480,18 @@ func validateSampleScorerDependency(r *MultiClusterHub) error {
 			DynamicScoringSampleScorerPreview,
 			DynamicScoringFrameworkPreview,
 		)
+	}
+	return nil
+}
+
+func validateComponents(mch *MultiClusterHub) error {
+	if mch.Spec.Overrides == nil {
+		return nil
+	}
+	for _, component := range mch.Spec.Overrides.Components {
+		if !ValidComponent(component, MCHComponents) && !ValidComponent(component, MCEComponents) {
+			return fmt.Errorf("invalid component config: %s is not a known component", component.Name)
+		}
 	}
 	return nil
 }

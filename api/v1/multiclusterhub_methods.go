@@ -40,29 +40,46 @@ const (
 
 // Component related to MultiCluster Engine (MCE)
 const (
-	MCEAssistedService                  string = "assisted-service"
-	MCEClusterAPI                       string = "cluster-api"
-	MCEClusterAPIPreview                string = "cluster-api-preview"
-	MCEClusterAPIProviderAWS            string = "cluster-api-provider-aws"
-	MCEClusterAPIProviderAWSPreview     string = "cluster-api-provider-aws-preview"
-	MCEClusterLifecycle                 string = "cluster-lifecycle-mce"
-	MCEClusterManager                   string = "cluster-manager"
-	MCEClusterPermission                string = "cluster-permission"
-	MCEClusterProxyAddon                string = "cluster-proxy-addon"
-	MCEConsole                          string = "console-mce"
-	MCEDiscovery                        string = "discovery"
-	MCEHive                             string = "hive"
-	MCEHypershiftLocalHosting           string = "hypershift-local-hosting"
-	MCEHypershiftPreview                string = "hypershift-preview"
-	MCEHypershift                       string = "hypershift"
-	MCEImageBasedInstallOperator        string = "image-based-install-operator"
-	MCEImageBasedInstallOperatorPreview string = "image-based-install-operator-preview"
-	MCELocalCluster                     string = "local-cluster"
-	MCEManagedServiceAccount            string = "managedserviceaccount"
-	MCEManagedServiceAccountPreview     string = "managedserviceaccount-preview"
-	MCEServerFoundation                 string = "server-foundation"
-	IamPolicyController                 string = "iam-policy-controller"
+	MCEAssistedService                            string = "assisted-service"
+	MCEClusterAPI                                 string = "cluster-api"
+	MCEClusterAPIPreview                          string = "cluster-api-preview"
+	MCEClusterAPIProviderAWS                      string = "cluster-api-provider-aws"
+	MCEClusterAPIProviderAWSPreview               string = "cluster-api-provider-aws-preview"
+	MCEClusterAPIProviderKubeVirtPreview          string = "cluster-api-provider-kubevirt-preview"
+	MCEClusterAPIProviderOpenshiftAssisted        string = "cluster-api-provider-openshift-assisted"
+	MCEClusterAPIProviderOpenshiftAssistedPreview string = "cluster-api-provider-openshift-assisted-preview"
+	MCEClusterLifecycle                           string = "cluster-lifecycle-mce"
+	MCEClusterManager                             string = "cluster-manager"
+	MCEClusterPermission                          string = "cluster-permission"
+	MCEClusterProxyAddon                          string = "cluster-proxy-addon"
+	MCEConsole                                    string = "console-mce"
+	MCEDiscovery                                  string = "discovery"
+	MCEHive                                       string = "hive"
+	MCEHypershiftLocalHosting                     string = "hypershift-local-hosting"
+	MCEHypershiftPreview                          string = "hypershift-preview"
+	MCEHypershift                                 string = "hypershift"
+	MCEImageBasedInstallOperator                  string = "image-based-install-operator"
+	MCEImageBasedInstallOperatorPreview           string = "image-based-install-operator-preview"
+	MCELocalCluster                               string = "local-cluster"
+	MCEManagedServiceAccount                      string = "managedserviceaccount"
+	MCEManagedServiceAccountPreview               string = "managedserviceaccount-preview"
+	MCEServerFoundation                           string = "server-foundation"
+	IamPolicyController                           string = "iam-policy-controller"
 )
+
+const mceClusterLifecycleName = "cluster-lifecycle"
+
+var mceComponentNameOverrides = map[string]string{
+	MCEClusterLifecycle: mceClusterLifecycleName,
+}
+
+// MCEComponentName translates an MCH component preference to an MCE component name.
+func MCEComponentName(name string) string {
+	if target, found := mceComponentNameOverrides[name]; found {
+		return target
+	}
+	return name
+}
 
 // MCHComponents is a slice containing component names specific to the "MCH" category.
 var MCHComponents = []string{
@@ -92,6 +109,9 @@ var MCEComponents = []string{
 	MCEClusterAPIPreview,
 	MCEClusterAPIProviderAWS,
 	MCEClusterAPIProviderAWSPreview,
+	MCEClusterAPIProviderKubeVirtPreview,
+	MCEClusterAPIProviderOpenshiftAssisted,
+	MCEClusterAPIProviderOpenshiftAssistedPreview,
 	MCEClusterLifecycle,
 	MCEClusterManager,
 	MCEClusterPermission,

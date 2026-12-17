@@ -56,6 +56,13 @@ spec:
     imagePullPolicy: "IfNotPresent"
 ```
 
+### Enable the KubeVirt provider profile
+
+The KubeVirt provider is configured through the MultiClusterEngine component
+preferences that MultiClusterHub propagates. See
+[KubeVirt provider installation profile](./kubevirt-provider-profile.md) for
+the component mapping, default enablement, and lifecycle behavior.
+
 ## Dev Configurations
 
 ### Custom image repository

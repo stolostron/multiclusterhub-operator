@@ -356,6 +356,8 @@ func TestRenderMultiClusterEngine(t *testing.T) {
 				Components: []mcev1.ComponentConfig{
 					{Name: operatorv1.MCEDiscovery, Enabled: false},
 					{Name: operatorv1.MCELocalCluster, Enabled: false},
+					{Name: operatorv1.MCEClusterAPIProviderAWS, Enabled: false},
+					{Name: operatorv1.MCEHypershift, Enabled: true},
 				},
 				InfrastructureCustomNamespace: "open-cluster-management",
 			},
@@ -371,6 +373,15 @@ func TestRenderMultiClusterEngine(t *testing.T) {
 			},
 		},
 	}
+	mch.Spec.Overrides = &operatorv1.Overrides{
+		Components: []operatorv1.ComponentConfig{
+			{Name: operatorv1.MCEClusterAPIProviderKubeVirtPreview, Enabled: true},
+			{Name: operatorv1.MCEClusterAPIProviderOpenshiftAssisted, Enabled: true},
+			{Name: operatorv1.MCEClusterAPIProviderOpenshiftAssistedPreview, Enabled: false},
+			{Name: operatorv1.MCEClusterLifecycle, Enabled: true},
+			{Name: operatorv1.MCEHypershift, Enabled: false},
+		},
+	}
 
 	got := RenderMultiClusterEngine(existingMCE, mch)
 
@@ -380,10 +391,22 @@ func TestRenderMultiClusterEngine(t *testing.T) {
 		g.Expect(got.Annotations["random"]).To(gomega.Equal(existingMCE.Annotations["random"]), "Annotations should not be erased")
 		g.Expect(got.Spec.Overrides.InfrastructureCustomNamespace).To(gomega.Equal(existingMCE.Spec.Overrides.InfrastructureCustomNamespace), "Infra namespace should not change")
 		g.Expect(got.Spec.TargetNamespace).To(gomega.Equal(existingMCE.Spec.TargetNamespace), "Target namespace should not change")
+		g.Expect(got.Spec.Overrides.Components).To(gomega.ContainElement(
+			mcev1.ComponentConfig{Name: operatorv1.MCEClusterAPIProviderAWS, Enabled: false}))
 	})
 
 	t.Run("Overwrite some fields", func(t *testing.T) {
 		g.Expect(got.Annotations["imageRepository"]).To(gomega.Equal(mch.Annotations["mch-imageRepository"]), "Override annotations should be updated")
+		g.Expect(got.Spec.Overrides.Components).To(gomega.ContainElement(
+			mcev1.ComponentConfig{Name: operatorv1.MCEClusterAPIProviderKubeVirtPreview, Enabled: true}))
+		g.Expect(got.Spec.Overrides.Components).To(gomega.ContainElement(
+			mcev1.ComponentConfig{Name: operatorv1.MCEClusterAPIProviderOpenshiftAssisted, Enabled: true}))
+		g.Expect(got.Spec.Overrides.Components).To(gomega.ContainElement(
+			mcev1.ComponentConfig{Name: operatorv1.MCEClusterAPIProviderOpenshiftAssistedPreview, Enabled: false}))
+		g.Expect(got.Spec.Overrides.Components).To(gomega.ContainElement(
+			mcev1.ComponentConfig{Name: mcev1.ClusterLifecycle, Enabled: true}))
+		g.Expect(got.Spec.Overrides.Components).To(gomega.ContainElement(
+			mcev1.ComponentConfig{Name: operatorv1.MCEHypershift, Enabled: false}))
 	})
 
 	// Annotation on MCE but not MCH
