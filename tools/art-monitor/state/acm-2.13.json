@@ -1,52 +1,52 @@
 {
   "4.16": {
     "tag": "acm-2.13__v4.16__multiclusterhub-rhel9",
-    "digest": "sha256:15c9117f73ffa935a63ed178cdfc1556fe5bf1a685580fddf0e8ae6506ba728e",
-    "last_modified": "Wed, 16 Dec 2026 06:05:51 -0000",
-    "start_ts": 1797401151,
-    "nvr": "multiclusterhub-operator-fbc-2.13.16-20261216053157.ocp4.16",
-    "build_date": "2026-12-16T05:51:34Z",
+    "digest": "sha256:3611b8a49a3d47442d462ddf7b0bd3b6dc014026c5bfed37a21594334f05acec",
+    "last_modified": "Fri, 18 Dec 2026 15:30:37 -0000",
+    "start_ts": 1797607837,
+    "nvr": "multiclusterhub-operator-fbc-2.13.16-20261218145800.ocp4.16",
+    "build_date": "2026-12-18T15:15:40Z",
     "source_repo": "https://github.com/stolostron/multiclusterhub-operator",
-    "commit_id": "e9e0c9dc5bdabfbecedc002e9518738fc6b8c725"
+    "commit_id": "c576e801f22050c764fe948e5f75df4aba891646"
   },
   "4.17": {
     "tag": "acm-2.13__v4.17__multiclusterhub-rhel9",
-    "digest": "sha256:44943d10678c8a220ac036ee4d1ecdd165d4554750394696ae2191be9a6d6459",
-    "last_modified": "Wed, 16 Dec 2026 05:53:08 -0000",
-    "start_ts": 1797400388,
-    "nvr": "multiclusterhub-operator-fbc-2.13.16-20261216053210.ocp4.17",
-    "build_date": "2026-12-16T05:42:12Z",
+    "digest": "sha256:7005e78d444e715188f1e8793e31922f55657b5e472b7b9178123332e3a983a3",
+    "last_modified": "Fri, 18 Dec 2026 15:18:05 -0000",
+    "start_ts": 1797607085,
+    "nvr": "multiclusterhub-operator-fbc-2.13.16-20261218145801.ocp4.17",
+    "build_date": "2026-12-18T15:03:34Z",
     "source_repo": "https://github.com/stolostron/multiclusterhub-operator",
-    "commit_id": "e9e0c9dc5bdabfbecedc002e9518738fc6b8c725"
+    "commit_id": "c576e801f22050c764fe948e5f75df4aba891646"
   },
   "4.18": {
     "tag": "acm-2.13__v4.18__multiclusterhub-rhel9",
-    "digest": "sha256:fbe734b31168174f01d64c5a7d627758de5fecd63a514ce460214a63599102eb",
-    "last_modified": "Wed, 16 Dec 2026 05:54:13 -0000",
-    "start_ts": 1797400453,
-    "nvr": "multiclusterhub-operator-fbc-2.13.16-20261216053220.ocp4.18",
-    "build_date": "2026-12-16T05:42:40Z",
+    "digest": "sha256:584069374843ba6f10ce4e3b788f274c76af67506ffce85773412c0db23ffc29",
+    "last_modified": "Fri, 18 Dec 2026 15:16:07 -0000",
+    "start_ts": 1797606967,
+    "nvr": "multiclusterhub-operator-fbc-2.13.16-20261218145806.ocp4.18",
+    "build_date": "2026-12-18T15:04:52Z",
     "source_repo": "https://github.com/stolostron/multiclusterhub-operator",
-    "commit_id": "e9e0c9dc5bdabfbecedc002e9518738fc6b8c725"
+    "commit_id": "c576e801f22050c764fe948e5f75df4aba891646"
   },
   "4.19": {
     "tag": "acm-2.13__v4.19__multiclusterhub-rhel9",
-    "digest": "sha256:bd2411ab8b4ef64ab5ddd47ddf79d399aae30073e2907d6695e5a4a087970b55",
-    "last_modified": "Wed, 16 Dec 2026 06:06:55 -0000",
-    "start_ts": 1797401215,
-    "nvr": "multiclusterhub-operator-fbc-2.13.16-20261216054906.ocp4.19",
-    "build_date": "2026-12-16T05:55:25Z",
+    "digest": "sha256:dccd3312a826225826c943872e87b00a1f96dc3250f9bca2cf3868dbb70aaf9b",
+    "last_modified": "Fri, 18 Dec 2026 15:15:50 -0000",
+    "start_ts": 1797606950,
+    "nvr": "multiclusterhub-operator-fbc-2.13.16-20261218145803.ocp4.19",
+    "build_date": "2026-12-18T15:04:25Z",
     "source_repo": "https://github.com/stolostron/multiclusterhub-operator",
-    "commit_id": "e9e0c9dc5bdabfbecedc002e9518738fc6b8c725"
+    "commit_id": "c576e801f22050c764fe948e5f75df4aba891646"
   },
   "4.15": {
     "tag": "acm-2.13__v4.15__multiclusterhub-rhel9",
-    "digest": "sha256:2aea5dc867d0494958cd34ea8406107d82da142beef3d7cd65876e7396f95d8a",
-    "last_modified": "Wed, 16 Dec 2026 05:58:21 -0000",
-    "start_ts": 1797400701,
-    "nvr": "multiclusterhub-operator-fbc-2.13.16-20261216053149.ocp4.15",
-    "build_date": "2026-12-16T05:45:02Z",
+    "digest": "sha256:62bcec3302639807043fb032f76ed4977a5bffa3e1308c3f52b00fd60f13ca36",
+    "last_modified": "Fri, 18 Dec 2026 15:25:55 -0000",
+    "start_ts": 1797607555,
+    "nvr": "multiclusterhub-operator-fbc-2.13.16-20261218145757.ocp4.15",
+    "build_date": "2026-12-18T15:12:15Z",
     "source_repo": "https://github.com/stolostron/multiclusterhub-operator",
-    "commit_id": "e9e0c9dc5bdabfbecedc002e9518738fc6b8c725"
+    "commit_id": "c576e801f22050c764fe948e5f75df4aba891646"
   }
 }
