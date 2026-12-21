@@ -1,11 +1,11 @@
 {
   "4.22": {
     "tag": "acm-5.0__v4.22__multiclusterhub-rhel9",
-    "digest": "sha256:9b2ef5ab1e7e2e354ed8b72e99b2bd42558a36db2a152a9e9ff6fb15859fa399",
-    "last_modified": "Sat, 19 Dec 2026 20:29:08 -0000",
-    "start_ts": 1797712148,
-    "nvr": "multiclusterhub-operator-fbc-5.0.0-20261219201248.ocp4.22",
-    "build_date": "2026-12-19T20:17:30Z",
+    "digest": "sha256:87235f491363805f6e15f7284065d67f5cd439fd76f1e05427cff765f77e66e1",
+    "last_modified": "Mon, 21 Dec 2026 15:20:49 -0000",
+    "start_ts": 1797866449,
+    "nvr": "multiclusterhub-operator-fbc-5.0.0-20261221145852.ocp4.22",
+    "build_date": "2026-12-21T15:06:55Z",
     "source_repo": "https://github.com/stolostron/multiclusterhub-operator",
     "commit_id": "f361c5390799a235222a1aab2ff2637e5735f7e4"
   },
@@ -21,11 +21,11 @@
   },
   "5.0": {
     "tag": "acm-5.0__v5.0__multiclusterhub-rhel9",
-    "digest": "sha256:29e882fcce2937bbbdbcdb598193d67997b6bccf880c57940b775f5a931b4ae8",
-    "last_modified": "Sat, 19 Dec 2026 20:27:31 -0000",
-    "start_ts": 1797712051,
-    "nvr": "multiclusterhub-operator-fbc-5.0.0-20261219201259.ocp5.0",
-    "build_date": "2026-12-19T20:16:57Z",
+    "digest": "sha256:220a0db25f2a415458680e9e11f8ae57d37b210314b36a6214004c670965342c",
+    "last_modified": "Mon, 21 Dec 2026 15:17:41 -0000",
+    "start_ts": 1797866261,
+    "nvr": "multiclusterhub-operator-fbc-5.0.0-20261221145900.ocp5.0",
+    "build_date": "2026-12-21T15:06:26Z",
     "source_repo": "https://github.com/stolostron/multiclusterhub-operator",
     "commit_id": "f361c5390799a235222a1aab2ff2637e5735f7e4"
   },
