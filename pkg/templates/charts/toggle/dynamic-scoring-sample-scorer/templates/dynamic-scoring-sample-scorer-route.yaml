@@ -2,9 +2,9 @@ apiVersion: route.openshift.io/v1
 kind: Route
 metadata:
   name: dynamic-scoring-sample-scorer
-  namespace: open-cluster-management-dsf
+  namespace: '{{ default "open-cluster-management-dsf" .Values.global.namespace }}'
 spec:
-  host: dynamic-scoring-sample-scorer.{{ .Values.hubconfig.ocpIngress }}
+  host: dynamic-scoring-sample-scorer.apps.example.com
   port:
     targetPort: http
   to:

@@ -9,5 +9,5 @@ spec:
   installStrategy:
     placements:
     - name: dynamic-scoring-placement
-      namespace: open-cluster-management-dsf
+      namespace: '{{ default "open-cluster-management" .Values.global.namespace }}'
     type: Placements

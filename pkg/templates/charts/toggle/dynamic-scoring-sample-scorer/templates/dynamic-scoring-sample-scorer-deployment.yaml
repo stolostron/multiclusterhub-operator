@@ -4,7 +4,6 @@ metadata:
   labels:
     app: dynamic-scoring-sample-scorer
   name: dynamic-scoring-sample-scorer
-  namespace: open-cluster-management-dsf
 spec:
   replicas: 1
   selector:
@@ -38,7 +37,7 @@ spec:
               topologyKey: kubernetes.io/hostname
             weight: 35
       containers:
-      - env:
+        env:
 {{- if .Values.global.pullSecret }}
         - name: AGENT_IMAGE_PULL_SECRET
           value: {{ .Values.global.pullSecret }}
