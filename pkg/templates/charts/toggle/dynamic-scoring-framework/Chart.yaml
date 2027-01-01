@@ -11,4 +11,4 @@ name: dynamic-scoring-framework
 sources:
 - https://github.com/open-cluster-management-io/dynamic-scoring-framework
 type: application
-version: '5.1'
+version: '5.2'
